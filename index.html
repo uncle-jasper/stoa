@@ -81,7 +81,7 @@ p{margin:0 0 12px}
 .prompts{font-family:var(--serif);font-size:calc(var(--rs) * .95);line-height:1.5;color:var(--txt);padding-left:1.3em;margin:0 0 16px}
 .prompts li{margin-bottom:8px}
 .foot{margin-top:22px;font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
-.pas{border-left:2px solid var(--faint);padding-left:14px;margin-bottom:6px}
+.pas{margin-bottom:6px}
 .collapsed{font-family:var(--serif);font-style:italic;color:var(--dim);font-size:calc(var(--rs) * .9)}
 /* lists */
 .sec{border-bottom:1px solid var(--faint);padding:16px 0 18px}
@@ -603,6 +603,14 @@ function passageRange(w,id,t){
   if(s>=n){s=0;p=0;}
   return passageAt(w,s,p);
 }
+// a calendar entry starts with its own date line when the date was found in the text; when the
+// entry is a section of its own, its title ("December 3rd", or the entry's name) is shown instead
+function calTitle(w,r){
+  if(r[1]!==0)return '';
+  const t=(w.sections[r[0]].t||'').split(' \u00B7 ').pop(),first=(w.sections[r[0]].p[0]||'').replace(/^[#>]/,'').replace(/<[^>]+>/g,' ');
+  const k=dateKey(t);if(k&&k===dateKey(first.trim()))return '';
+  return t;
+}
 function passageAt(w,s,p){
   const sw=w.sw[s],rest=sw.slice(p).reduce((a,x)=>a+x,0);
   if(rest<=600)return[s,p,s+1,0];
@@ -869,7 +877,7 @@ function vToday(){
     const w=m.local?need(id):null;
     h+=`<section class="blk"><div class="lbl">passage<span>${esc(m.title)}</span></div>`;
     if(!w)h+=`<p class="dim small">${m.local?'loading\u2026':'this book hasn\u2019t reached this device yet.'}</p>`;
-    else{const lb=labelFor(w,r);h+=`<div class="pas">${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}</div>${textHtml(w,id,r)}</div>`;}
+    else{const cal=W(id).byDate,lb=cal?calTitle(w,r):labelFor(w,r);h+=`<div class="pas">${lb?`<div class="wsub">${esc(lb)}</div>`:''}${cal?'':`<div class="by">${byline(m)}</div>`}${textHtml(w,id,r)}</div>`;}
     h+='</section>';
   }
   // reading
