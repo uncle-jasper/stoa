@@ -551,14 +551,38 @@ function setAside(){        // stop the current unit; its unread part becomes th
   S.rot.cur=null;stamp(S.rot);
 }
 // sections titled with a date ("January 1st", "March 14") map to that day of the year
+// a book of dated entries: find where each calendar date's entry begins.
+// dates can sit in the section titles ("December 3rd"), or on a line of their own inside the text
+// (a heading or a short paragraph), as "December 3rd", "DECEMBER 3", or "3 December".
+const DATE_RE=new RegExp('^\\W*(?:(?:the\\s+)?('+MON_L.join('|')+')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?('+MON_L.join('|')+'))\\b','i');
+function dateKey(s){const x=DATE_RE.exec(s);if(!x)return null;const mo=(x[1]||x[4]).toLowerCase(),d=+(x[2]||x[3]);const m=MON_L.indexOf(mo)+1;if(!m||d<1||d>31)return null;return m+'-'+d;}
 function dateIndex(w){
-  if(w.di)return w.di;const m=new Map(),re=new RegExp('\\b('+MON_L.join('|')+')\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b','i');
-  w.sections.forEach((s,i)=>{const x=re.exec(s.t||'');if(x){const k=(MON_L.indexOf(x[1].toLowerCase())+1)+'-'+(+x[2]);if(!m.has(k))m.set(k,i);}});
-  return w.di=m;
+  if(w.di)return w.di;
+  const byTitle=new Map(),byLine=new Map(),plain=x=>x.replace(/^[#>]/,'').replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/gi,' ').trim();
+  w.sections.forEach((s,i)=>{
+    const tl=(s.t||'').split(' · ');
+    for(const part of tl.reverse()){const k=dateKey(part);if(k){if(!byTitle.has(k))byTitle.set(k,[i,0]);break;}}
+    s.p.forEach((raw,q)=>{const x=plain(raw);if(x.length>60)return;const k=dateKey(x);if(k&&!byLine.has(k)){
+      // an entry title just above the date line belongs to the entry
+      const prev=q>0?s.p[q-1]:null;let at=[i,prev&&prev[0]==='#'&&!dateKey(plain(prev))?q-1:q];
+      // a date line at the very end of a section introduces the next section's entry
+      if(s.p.slice(q+1).every(x=>x[0]==='#')&&i+1<w.sections.length)at=[i+1,0];
+      byLine.set(k,at);}});
+  });
+  const m=byTitle.size>=200?byTitle:byLine.size>=200?byLine:byTitle.size>=byLine.size?byTitle:byLine;
+  // each entry runs until the next one begins (or the end of its section)
+  const starts=[...m.values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]),rng=new Map();
+  for(const[k,[s,q]]of m){
+    const nx=starts.find(x=>x[0]>s||(x[0]===s&&x[1]>q));
+    let es=s,ep;if(nx&&nx[0]===s)ep=nx[1];else ep=w.sections[s].p.length;
+    while(ep-1>q&&(w.sections[s].p[ep-1][0]==='#'||dateKey(plain(w.sections[s].p[ep-1])))&&plain(w.sections[s].p[ep-1]).length<=60)ep--;  // trailing date line / heading of the next entry
+    rng.set(k,ep>=w.sections[s].p.length?[s,q,s+1,0]:[es,q,es,ep]);
+  }
+  return w.di=rng;
 }
 function passageRange(w,id,t){
   const st=W(id),n=w.sections.length;if(!n)return null;
-  if(st.byDate){const di=dateIndex(w),dt=parseD(t),s=di.size>=200?di.get((dt.getMonth()+1)+'-'+dt.getDate()):undefined;const ix=s!==undefined?s:(dayOfYear(t)-1)%n;return[ix,0,ix+1,0];}
+  if(st.byDate){const di=dateIndex(w),dt=parseD(t),r=di.size>=200?di.get((dt.getMonth()+1)+'-'+dt.getDate()):undefined;if(r)return r.slice();if(di.size>=200){for(let b=1;b<4;b++){const pd=parseD(addDays(t,-b)),pr=di.get((pd.getMonth()+1)+'-'+pd.getDate());if(pr)return pr.slice();}}const ix=(dayOfYear(t)-1)%n;return[ix,0,ix+1,0];}
   let[s,p]=st.ppos||[0,0];
   if(s<n&&p>=w.sections[s].p.length){s++;p=0;}
   if(s>=n){s=0;p=0;}
@@ -566,6 +590,24 @@ function passageRange(w,id,t){
   if(rest<=600)return[s,p,s+1,0];
   let acc=0,q=p;while(q<sw.length&&acc<250){acc+=sw[q];q++;}
   return q>=sw.length?[s,p,s+1,0]:[s,p,s,q];
+}
+
+// once per imported book: a book of dated entries becomes a daily passage that follows the calendar
+// (books imported before stoa could find dates inside the text get fixed here)
+async function fixDated(){
+  let ch=false;
+  for(const id of localBooks){
+    const st=W(id);if(st.dck)continue;
+    let w;try{w=await getWork(id);}catch(e){continue;}
+    const dated=dateIndex(w).size>=200;
+    if(!dated||st.mode==='off'||(st.mode==='passage'&&st.byDate)){setW(id,{dck:1});ch=true;continue;}
+    setW(id,{mode:'passage',byDate:true,dck:1});ch=true;
+    if(S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
+    const t=today(),d=S.days[t];
+    if(d&&!d.done){const n=clone(d);if(n.passages)delete n.passages[id];if(n.reading&&n.reading.w===id){if(S.rot.cur&&S.rot.cur.w===id)setAside();n.reading=null;}S.days[t]=stamp(n);}
+    else if(S.rot.cur&&S.rot.cur.w===id)setAside();
+  }
+  if(ch)save();
 }
 
 /* ---------- practices ---------- */
@@ -1363,7 +1405,7 @@ async function saveImport(){
   try{await idbPut(book);}catch(e){return sheetErr('couldn\u2019t save on this device: '+(e&&e.message||e));}
   localBooks.add(id);
   S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length,ts:themeScores(strip(book.sections.map(x=>x.p.join(' ')).join(' '))),...(imp.srcPath?{srcPath:imp.srcPath}:{})});
-  setW(id,{mode:imp.mode==='passage'?'passage':'pool',byDate:!!(imp.byDate&&imp.mode==='passage')});
+  setW(id,{mode:imp.mode==='passage'?'passage':'pool',byDate:!!(imp.byDate&&imp.mode==='passage'),dck:1});
   imp=null;save();closeSheet();view='library';render();flash('added to your library',1);
   if(D.refresh)sync();
 }
@@ -1740,6 +1782,7 @@ let curDay=today(),curEve=eveDue();
   try{const r=await fetch('texts/index.json');if(r.ok)BUILTIN=await r.json();}catch(e){}
   if(D.refresh&&navigator.onLine)await Promise.race([sync(),new Promise(r=>setTimeout(r,3500))]);
   booted=true;
+  await fixDated().catch(()=>{});
   await ensureToday().catch(()=>{});
   render();
   refreshPods();
