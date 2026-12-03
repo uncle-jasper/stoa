@@ -221,7 +221,7 @@ const THEME_RE=THEME_WORDS.map(a=>new RegExp('\\b(?:'+a.join('|')+')','gi'));
 const strip=t=>t.replace(/<[^>]+>/g,' ');
 function themeScores(text){const n=Math.max(200,text.split(/\s+/).length);return THEME_RE.map(re=>Math.round((text.match(re)||[]).length*100000/n)/100);}
 const TS_V=1;
-function workTS(id){const b=S.books[id];if(b&&b.ts)return b.ts;const c=L.tsc&&L.tsc[id];return c&&c.v===TS_V?c.s:null;}
+function workTS(id){if(String(id).includes('~'))id=baseOf(id);const b=S.books[id];if(b&&b.ts)return b.ts;const c=L.tsc&&L.tsc[id];return c&&c.v===TS_V?c.s:null;}
 function themeMean(){const all=allWorks().map(w=>workTS(w.id)).filter(Boolean);if(!all.length)return null;return THEMES.map((_,i)=>all.reduce((a,x)=>a+x[i],0)/all.length);}
 function scoreWork(w){return themeScores(strip(w.sections.map(s=>s.p.join(' ')).join(' ')));}
 // does this work fit the theme: hand-tagged, or unusually strong on the theme's words
@@ -439,12 +439,21 @@ const idbAll=()=>tx('readonly',s=>s.getAll());
 /* ---------- library ---------- */
 let BUILTIN=[],localBooks=new Set();
 const cache=new Map(),loading=new Map();
-function allWorks(){
+function allWorks(withWhole){
   const b=BUILTIN.map(x=>({...x,builtin:true,local:true}));
-  const m=Object.values(S.books).filter(x=>x&&!x.deleted).map(x=>({id:x.id,title:x.title||'untitled',author:x.author||'unknown',tr:x.tr||'',src:'imported',words:x.words||0,sections:x.sections||0,builtin:false,local:localBooks.has(x.id)}));
+  const m=[];
+  for(const x of Object.values(S.books)){
+    if(!x||x.deleted)continue;
+    const base={id:x.id,title:x.title||'untitled',author:x.author||'unknown',tr:x.tr||'',src:'imported',words:x.words||0,sections:x.sections||0,builtin:false,local:localBooks.has(x.id)};
+    if(x.parts&&x.parts.length>1){
+      if(withWhole)m.push({...base,whole:true});
+      for(const pt of x.parts)m.push({...base,id:x.id+'~'+pt.a,book:x.id,part:pt,title:base.title+': '+pt.t,words:pt.w||0,sections:pt.b-pt.a});
+    }else m.push(base);
+  }
   return b.concat(m);
 }
-const wmeta=id=>allWorks().find(w=>w.id===id);
+const wmeta=id=>allWorks(true).find(w=>w.id===id);
+const baseOf=id=>String(id).split('~')[0];
 const WDEF={mode:'pool',pos:[0,0],ppos:[0,0],done:false,byDate:false,updatedAt:0};
 const W=id=>({...WDEF,...(S.works[id]||{})});
 const setW=(id,patch)=>{S.works[id]=stamp({...W(id),...patch});};
@@ -455,6 +464,12 @@ function getWork(id){
   const p=(async()=>{
     let w;
     if(BUILTIN.some(x=>x.id===id)){const r=await fetch('texts/'+id+'.json');if(!r.ok)throw new Error('text missing');w=await r.json();}
+    else if(id.includes('~')){
+      // one part of a book: a view of the book's own sections, nothing copied to disk
+      const m=wmeta(id);if(!m)throw new Error('that part no longer exists');
+      const bk=await getWork(m.book);
+      w={id,title:m.title,author:bk.author,tr:bk.tr,src:'imported',sections:bk.sections.slice(m.part.a,m.part.b).map(s=>({...s}))};
+    }
     else{w=await idbGet(id);if(!w)throw new Error('not on this device yet');w=clone(w);}
     prep(w);cache.set(id,w);return w;
   })();
@@ -608,6 +623,51 @@ async function fixDated(){
     else if(S.rot.cur&&S.rot.cur.w===id)setAside();
   }
   if(ch)save();
+}
+
+/* ---------- parts: one book that reads differently in different places ---------- */
+// short entries (Enchiridion, Meditations), pieces read whole in a day (a lecture, a letter), long works read over days
+const KIND={short:'short passages, a few at a time',piece:'pieces read whole in a day',long:'long, read over several days'};
+function kindOf(ws,T){const s=[...ws].sort((a,b)=>a-b),med=s[Math.floor(s.length/2)]||0;return med<450?'short':med>1.3*T?'long':'piece';}
+
+function suggestParts(sections,T){
+  // sections: [{t,p,g?,words?}] (only the ones kept). returns [{a,b,t,w,k}] when the book has parts worth reading separately
+  const n=sections.length;if(n<6)return null;
+  const wc=sections.map(s=>s.words!=null?s.words:s.p.reduce((a,x)=>a+wcount(x),0)),total=wc.reduce((a,x)=>a+x,0);
+  if(dateIndex({sections}).size>=200)return null;   // a page-a-day book stays whole
+  const key=s=>s.g||((s.t||'').includes(' \u00B7 ')?s.t.split(' \u00B7 ')[0]:'');
+  // 1. the book's own grouping (top level of its contents), else runs of similar length
+  let runs=[];
+  if(new Set(sections.map(key)).size>1){
+    sections.forEach((s,i)=>{const k=key(s);const r=runs[runs.length-1];if(r&&r.key===k)r.b=i+1;else runs.push({key:k,a:i,b:i+1});});
+  }else{
+    sections.forEach((s,i)=>{const k=wc[i]<450?'short':wc[i]>1.3*T?'long':'piece';const r=runs[runs.length-1];if(r&&r.k0===k)r.b=i+1;else runs.push({k0:k,a:i,b:i+1});});
+    // smooth: a handful of odd-length sections belongs with its neighbours
+    for(let i=runs.length-1;i>=0&&runs.length>1;i--){const r=runs[i];if(r.b-r.a<4){const j=i>0?i-1:i+1;runs[j].a=Math.min(runs[j].a,r.a);runs[j].b=Math.max(runs[j].b,r.b);runs.splice(i,1);}}
+  }
+  for(const r of runs){r.k=kindOf(wc.slice(r.a,r.b),T);r.w=wc.slice(r.a,r.b).reduce((a,x)=>a+x,0);r.names=[r.key||''];}
+  // 2. neighbouring groups that read the same way stay together
+  const merged=[];for(const r of runs){const l=merged[merged.length-1];if(l&&l.k===r.k){l.b=r.b;l.w+=r.w;l.names.push(r.key||'');}else merged.push({...r});}
+  // 3. slivers (under 4% of the book) join a neighbour
+  for(let i=merged.length-1;i>=0&&merged.length>1;i--){const r=merged[i];if(r.w<total*.04){const j=i>0?i-1:i+1;const o=merged[j];o.a=Math.min(o.a,r.a);o.b=Math.max(o.b,r.b);o.w+=r.w;o.names=i>0?o.names.concat(r.names):r.names.concat(o.names);merged.splice(i,1);}}
+  if(merged.length<2)return null;
+  const nm=r=>{const ns=r.names.filter(Boolean);if(!ns.length){const t0=(sections[r.a].t||'').split(' \u00B7 ')[0],t1=(sections[r.b-1].t||'').split(' \u00B7 ')[0];return t0===t1?t0:t0+' \u2013 '+t1;}return ns.length===1?ns[0]:ns[0]+' \u2013 '+ns[ns.length-1];};
+  return merged.map(r=>({a:r.a,b:r.b,t:nm(r).replace(/\s+/g,' ').trim().slice(0,60)||('part '+(r.a+1)),w:r.w,k:r.k}));
+}
+const partsLine=ps=>ps.map(x=>`<div class="chk" style="border-bottom:1px solid var(--faint)"><span style="flex:1"><span style="color:var(--txt)">${esc(x.t)}</span><br><span class="dim small">${KIND[x.k]} \u00B7 ${Math.round(x.w/1000)}k words</span></span></div>`).join('');
+function splitBook(id,parts){
+  const b=S.books[id];if(!b)return;
+  S.books[id]=stamp({...b,parts:parts.map(x=>({a:x.a,b:x.b,t:x.t,w:x.w,k:x.k}))});
+  const st=W(id);
+  for(const x of parts){const pid=id+'~'+x.a;const inP=st.pos[0]>=x.a&&st.pos[0]<x.b;
+    setW(pid,{mode:st.mode==='off'?'off':'pool',pos:inP?[st.pos[0]-x.a,st.pos[1]]:[0,0],done:false});cache.delete(pid);}
+  if(S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
+  if(S.rot.cur&&S.rot.cur.w===id){setAside();}
+}
+function joinBook(id){
+  const b=S.books[id];if(!b||!b.parts)return;
+  for(const x of b.parts){const pid=id+'~'+x.a;cache.delete(pid);if(S.rot.cur&&S.rot.cur.w===pid)setAside();if(S.rot.pin===pid){S.rot.pin=null;stamp(S.rot);}}
+  const nb={...b};delete nb.parts;S.books[id]=stamp(nb);
 }
 
 /* ---------- practices ---------- */
@@ -944,10 +1004,11 @@ async function workSheet(id){
 <p class="dim small">${byline(m)}<br>${Math.round(m.words/1000)}k words \u00B7 about ${days} day${days===1?'':'s'} of reading at your length${m.builtin?'<br>'+esc(m.src||''):''}</p>
 <label>how it\u2019s used</label><div class="opts">${opt('pool','in rotation')}${opt('passage','daily passage')}${opt('off','off')}</div>
 ${st.mode==='passage'&&w&&(w.sections.length>=300||dateIndex(w).size>=200)?`<p style="margin-top:12px"><button class="link" data-act="bydate" data-id="${esc(id)}">${st.byDate?'[x]':'[ ]'} follow the calendar (today\u2019s dated entry, or one section per day of the year)</button></p>`:''}
+${partsBlock(id,m,st,w)}
 <p class="small" style="margin-top:18px">${esc(prog)}</p>
 ${m.local&&st.mode!=='off'?`<div class="btns" style="margin-top:12px">${st.mode==='pool'?`<button data-act="pin" data-id="${esc(id)}">read this next</button>${dn?'':`<button data-act="startnow" data-id="${esc(id)}">start it today</button>`}`:''}<button data-act="wreset" data-id="${esc(id)}">back to the beginning</button></div>`:''}
 ${w&&!(st.mode==='passage'&&st.byDate)?`<label for="w-from">start from</label><select id="w-from">${secs}</select><div class="btns" style="margin-top:10px"><button data-act="wfrom" data-id="${esc(id)}">${st.mode==='passage'?'continue passages from here':'read from here next'}</button></div>`:''}
-${m.builtin?'':`<label for="b-title">title</label><input id="b-title" value="${esc(m.title)}"><label for="b-author">author</label><input id="b-author" value="${esc(m.author)}"><label for="b-tr">translator (optional)</label><input id="b-tr" value="${esc(m.tr)}"><div class="btns" style="margin-top:12px"><button class="go" data-act="bsave" data-id="${esc(id)}">save details</button><button class="danger" data-act="bdel" data-id="${esc(id)}">remove book</button></div>`}
+${m.builtin?'':`<label for="b-title">title${m.book?' of the book':''}</label><input id="b-title" value="${esc(m.book?S.books[m.book].title:m.title)}"><label for="b-author">author</label><input id="b-author" value="${esc(m.author)}"><label for="b-tr">translator (optional)</label><input id="b-tr" value="${esc(m.tr)}"><div class="btns" style="margin-top:12px"><button class="go" data-act="bsave" data-id="${esc(id)}">save details</button><button class="danger" data-act="bdel" data-id="${esc(id)}">remove book</button></div>`}
 <div class="err"></div><div class="btns"><button data-act="close">close</button></div>`);
   if(w&&st.pos[0]<w.sections.length){const sel=$('#w-from');if(sel)sel.value=String(st.mode==='passage'?Math.min((st.ppos||[0])[0],w.sections.length-1):st.pos[0]);}
 }
@@ -1343,12 +1404,15 @@ async function parseEpub(buf){
   if(hits>=3){
     // segment by the book's own table of contents: each entry with text of its own becomes a section
     let cur={t:'front matter',p:[]},path=[];const has=c=>c.p.some(x=>x[0]!=='#');
+    // the top-level contents entry each entry sits under (Discourses, The Handbook...), straight from the contents
+    const tops=[];{let top='';ents.forEach((e,i)=>{if(!e.depth)top=e.title;tops[i]=top;});}
+    const topOf=i=>tops[i]||'';
     sections.push(cur);
     for(const d of docs)for(const b of d.bl){
       if(b.mark!==undefined){
         const e=ents[b.mark];path=path.slice(0,e.depth);path[e.depth]=e.title;
         const t=path.filter(Boolean).slice(-2).join(' \u00B7 ')||e.title;
-        if(has(cur)){cur={t,p:[]};sections.push(cur);}else cur.t=t;
+        if(has(cur)){cur={t,p:[],g:topOf(b.mark)};sections.push(cur);}else{cur.t=t;cur.g=topOf(b.mark);}
         continue;
       }
       if(b.h){
@@ -1366,7 +1430,7 @@ async function parseEpub(buf){
   sections.forEach((s,i)=>{if(!s.t)s.t='section '+(i+1);});
   return{title:md('title'),author:md('creator'),sections};
 }
-const FRONT=/^(front matter|cover|title ?page|half ?title|copyright|contents|table of contents|dedication|epigraph|acknowledg|index|notes?\b|endnotes|footnotes|bibliography|further reading|works cited|references|about the (author|translator|publisher|editor)|also by|other books|praise for|colophon|imprint|glossary|abbreviations|list of|maps?\b|illustrations|credits|newsletter|sign up|copyright page|uncopyright)/i;
+const FRONT=/^(front matter|cover|title ?page|half ?title|copyright|contents|table of contents|dedication|epigraph|acknowledg|index|notes?\b|endnotes|footnotes|bibliography|further reading|works cited|references|about the (author|translator|publisher|editor)|also by|other books|praise for|colophon|imprint|glossary|abbreviations|list of|maps?\b|illustrations|credits|newsletter|sign up|copyright page|uncopyright|introduction|preface|foreword|translator.s (note|preface|introduction)|a note on|note on the|a word on|chronology|suggestions for further|timeline)/i;
 let imp=null;
 function importSheet(){
   const on=imp.sections.filter(s=>s.on),words=on.reduce((a,s)=>a+s.words,0);
@@ -1378,10 +1442,20 @@ function importSheet(){
 <label>how to read it</label><div class="opts"><button class="opt${tm==='pool'?' on':''}" data-act="imode" data-m="pool">read through (chunked)</button><button class="opt${tm==='passage'?' on':''}" data-act="imode" data-m="passage">one passage a day</button></div>
 ${imp.byDate&&tm==='passage'?'<p class="small" style="margin-top:10px">this looks like a book of dated entries, so each day shows <i>that date\u2019s</i> entry, above your main reading.</p>':''}
 <p class="dim small" style="margin-top:8px">${tm==='pool'?'each chapter is read through over as many days as it needs, in the random rotation with the other works.':'one short passage every day, in order, shown alongside the main reading. good for books of daily entries.'}</p>
+${tm==='pool'?(()=>{const ps=suggestParts(on,S.meta.target||1100);if(!ps)return '';const sp=imp.split!==false;
+  return `<label>parts</label><p class="dim small" style="margin:0 0 6px">this book reads differently in different places. stoa suggests treating these as separate works in the rotation, so each comes up on its own turn:</p>${partsLine(ps)}<div class="opts" style="margin-top:10px"><button class="opt${sp?' on':''}" data-act="isplit" data-v="1">separate parts (recommended)</button><button class="opt${sp?'':' on'}" data-act="isplit" data-v="0">one book</button></div>`;})():''}
 <label>sections \u00B7 ${on.length} of ${imp.sections.length} kept \u00B7 ${Math.round(words/1000)}k words</label>
 <p class="dim small" style="margin:0 0 6px">untick the intro, notes, index and anything else you don\u2019t want to read. <button class="link" data-act="iall">all</button> \u00B7 <button class="link" data-act="inone">none</button></p>
 ${imp.sections.map((s,i)=>`<button class="chk${s.on?'':' off'}" data-act="itog" data-i="${i}"><span>${s.on?'[x]':'[ ]'}</span><span>${esc(s.t)}</span><span class="w">${s.words}w</span></button>`).join('')}
 <div class="stick"><div class="err"></div><div class="btns" style="margin-top:6px"><button class="go" data-act="isave">add to library</button><button data-act="close">cancel</button></div></div>`);
+}
+function partsBlock(id,m,st,w){
+  if(m.builtin)return '';
+  if(m.book){const b=S.books[m.book];
+    return `<label>part of ${esc(b.title)}</label>${partsLine(b.parts.map(x=>({...x,t:(m.book+'~'+x.a===id?'\u2192 ':'')+x.t})))}<p class="dim small" style="margin-top:8px">each part takes its own turn in the rotation and keeps its own place.</p><button class="link" data-act="bjoin" data-id="${esc(m.book)}">join the parts back into one book</button>`;}
+  if(!w||st.mode!=='pool')return '';
+  const ps=suggestParts(w.sections,S.meta.target||1100);if(!ps)return '';
+  return `<label>parts</label><p class="dim small" style="margin:0 0 6px">this book reads differently in different places. read as separate parts, each comes up on its own turn in the rotation:</p>${partsLine(ps)}<div class="btns" style="margin-top:10px"><button class="go" data-act="bsplit" data-id="${esc(id)}">split into these parts</button></div>`;
 }
 function readImpInputs(){if(!imp)return;const g=id=>{const e=$(id);return e?e.value.trim():'';};imp.title=g('#i-title')||imp.title;imp.author=g('#i-author');imp.tr=g('#i-tr');}
 async function importFile(f,srcPath){
@@ -1402,11 +1476,12 @@ async function saveImport(){
   const secs=imp.sections.filter(s=>s.on);if(!secs.length)return sheetErr('keep at least one section');
   if(!imp.title)return sheetErr('give it a title');
   const id='b'+rid(),words=secs.reduce((a,s)=>a+s.words,0);
-  const book={id,title:imp.title,author:imp.author||'unknown',tr:imp.tr||'',src:'imported',words,sections:secs.map(s=>({t:s.t,u:1,p:s.p}))};
+  const book={id,title:imp.title,author:imp.author||'unknown',tr:imp.tr||'',src:'imported',words,sections:secs.map(s=>({t:s.t,u:1,p:s.p,...(s.g?{g:s.g}:{})}))};
   try{await idbPut(book);}catch(e){return sheetErr('couldn\u2019t save on this device: '+(e&&e.message||e));}
   localBooks.add(id);
   S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length,ts:themeScores(strip(book.sections.map(x=>x.p.join(' ')).join(' '))),...(imp.srcPath?{srcPath:imp.srcPath}:{})});
   setW(id,{mode:imp.mode==='passage'?'passage':'pool',byDate:!!(imp.byDate&&imp.mode==='passage'),dck:2});
+  if(imp.mode!=='passage'&&imp.split!==false){const ps=suggestParts(secs,S.meta.target||1100);if(ps)splitBook(id,ps);}
   imp=null;save();closeSheet();view='library';render();flash('added to your library',1);
   if(D.refresh)sync();
 }
@@ -1565,19 +1640,24 @@ const H={
     if(S.rot.cur&&S.rot.cur.w===id){S.rot.cur=null;}
     setW(id,{pos:[s,0],done:false});S.rot.pin=id;stamp(S.rot);save();flash('it\u2019s up next, from there');workSheet(id);
   },
-  bsave(a){const id=a.dataset.id,b=S.books[id];if(!b)return;const title=$('#b-title').value.trim();if(!title)return sheetErr('give it a title');
-    S.books[id]=stamp({...b,title,author:$('#b-author').value.trim()||'unknown',tr:$('#b-tr').value.trim()});save();flash('saved');workSheet(id);},
-  bdel(a){confirmSheet('remove this book from stoa on all your devices? the epub file itself isn\u2019t touched, and your kept passages stay.','bdelyes',`data-id="${esc(a.dataset.id)}"`,'remove');},
+  async bsplit(a){const id=a.dataset.id;let w;try{w=await getWork(id);}catch(e){return;}const ps=suggestParts(w.sections,S.meta.target||1100);if(!ps)return;
+    splitBook(id,ps);save();closeSheet();flash('split into '+ps.length+' parts',1);},
+  bjoin(a){joinBook(a.dataset.id);save();closeSheet();flash('joined into one book',1);},
+  bsave(a){const pid=a.dataset.id,id=baseOf(pid),b=S.books[id];if(!b)return;const title=$('#b-title').value.trim();if(!title)return sheetErr('give it a title');
+    S.books[id]=stamp({...b,title,author:$('#b-author').value.trim()||'unknown',tr:$('#b-tr').value.trim()});for(const k of [...cache.keys()])if(baseOf(k)===id)cache.delete(k);save();flash('saved');workSheet(pid);},
+  bdel(a){a.dataset.id=baseOf(a.dataset.id);confirmSheet('remove this book from stoa on all your devices? the epub file itself isn\u2019t touched, and your kept passages stay.','bdelyes',`data-id="${esc(a.dataset.id)}"`,'remove');},
   async bdelyes(a){
-    const id=a.dataset.id;if(S.rot.cur&&S.rot.cur.w===id){S.rot.cur=null;stamp(S.rot);}if(S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
+    const id=a.dataset.id,mine=x=>x&&baseOf(x)===id;if(S.rot.cur&&mine(S.rot.cur.w)){S.rot.cur=null;stamp(S.rot);}if(mine(S.rot.pin)){S.rot.pin=null;stamp(S.rot);}
     S.books[id]=stamp({...(S.books[id]||{id}),deleted:true});setW(id,{mode:'off'});
     try{await idbDel(id);}catch(e){}localBooks.delete(id);cache.delete(id);delete L.up[id];lsave();
-    const t=today(),d=S.days[t];if(d&&!d.done){const n=clone(d);if(n.reading&&n.reading.w===id)n.reading=null;if(n.passages)delete n.passages[id];S.days[t]=stamp(n);}
+    const t=today(),d=S.days[t];if(d&&!d.done){const n=clone(d);if(n.reading&&mine(n.reading.w))n.reading=null;if(n.passages)delete n.passages[id];S.days[t]=stamp(n);}
+    for(const k of [...cache.keys()])if(mine(k))cache.delete(k);
     save();closeSheet();if(D.refresh)dbxDel(P()+'/books/'+id+'.json').catch(()=>{});
   },
   // import
   imode(a){readImpInputs();imp.mode=a.dataset.m;const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   itog(a){readImpInputs();const s=imp.sections[+a.dataset.i];s.on=!s.on;const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
+  isplit(a){readImpInputs();imp.split=a.dataset.v==='1';const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   iall(){readImpInputs();imp.sections.forEach(s=>s.on=true);const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   inone(){readImpInputs();imp.sections.forEach(s=>s.on=false);const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   isave(){saveImport();},
