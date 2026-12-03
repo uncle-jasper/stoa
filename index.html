@@ -25,13 +25,32 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 var(--mono);-w
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:1px solid var(--dim);outline-offset:2px}
 #app{max-width:calc(var(--appw,600px) + 2 * var(--side,20px));margin:0 auto;padding:20px var(--side,20px) 90px}
-.brand{font-size:12px;color:var(--dim);margin-bottom:16px;display:flex;justify-content:space-between;align-items:baseline}
-.brand b{color:var(--fg);font-weight:500;font-size:15px}
-.top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--dim);margin-bottom:28px;gap:10px}
-.nav{white-space:nowrap}
-.nav button{margin-left:12px;color:var(--dim);padding:6px 0}
-.nav button.on{color:var(--fg)}
-.theme{color:var(--dim);font-size:13px;padding:4px 0 4px 10px}
+.brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.brand b{color:var(--fg);font-weight:500;font-size:17px;letter-spacing:.02em}
+.nav{display:flex;justify-content:space-between;border-bottom:1px solid var(--faint);margin-bottom:26px;font-size:13px}
+.nav button{color:var(--dim);padding:12px 0 10px;margin-bottom:-1px;border-bottom:1px solid transparent}
+.nav button.on{color:var(--fg);border-bottom-color:var(--fg)}
+.theme{color:var(--dim);font-size:16px;padding:8px 0 8px 16px;line-height:1}
+.dayhd{border-bottom:1px solid var(--faint);padding-bottom:20px;margin-bottom:24px}
+.dayhd .dt{font-family:var(--serif);font-size:23px;color:var(--txt);margin-bottom:8px}
+.dayhd .meta{font-size:12px;color:var(--dim);line-height:1.7}
+.tease{display:block;font-family:var(--serif);font-size:var(--rs);line-height:var(--lh,1.62);color:var(--txt);opacity:.55;max-width:var(--mw,34em);margin:0 0 18px}
+.beginbtn{display:block;width:100%;border:1px solid var(--line);border-radius:2px;padding:15px 18px;font-size:14px;text-align:center}
+/* book (paged reader) */
+#book{position:fixed;inset:0;background:var(--bg);z-index:4;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom));overscroll-behavior:none}
+#book[hidden]{display:none}
+body.playing #book{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+body.booking{overflow:hidden}
+#book .bh{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 var(--side,20px);font-size:12px;color:var(--dim)}
+#book .bh .link{padding:10px 0}
+#book .bt{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#book .pgv{flex:1;position:relative;overflow:hidden;font-size:var(--rs);width:min(var(--mw,34em),calc(100% - 2 * var(--side,20px)));margin:14px auto 0}
+#book .pgc{position:absolute;top:0;left:0;width:100%;height:100%;column-fill:auto;transition:transform .3s ease;will-change:transform}
+#book .pgc .text{max-width:none}
+#book .pgc .wt{margin-top:.6em}
+#book .endpg{text-align:center;padding:1.6em 0 0;font-size:12px;color:var(--dim)}
+#book .endpg .link{display:inline-block;margin-top:10px;color:var(--fg)}
+#book .bf{display:flex;justify-content:center;font-size:12px;color:var(--dim);padding-top:10px;font-variant-numeric:tabular-nums}
 .dim{color:var(--dim)}
 .small{font-size:12px}
 .link{color:var(--dim);font-size:12px;padding:6px 0}
@@ -147,6 +166,7 @@ body.playing #msg{bottom:calc(150px + env(safe-area-inset-bottom))}
 </head>
 <body>
 <div id="app"></div>
+<div id="book" hidden></div>
 <div id="sheet" hidden></div>
 <button id="keepbar" hidden>keep this passage</button>
 <div id="player" hidden><div class="pi"><div class="pt2"><span id="pl-t"></span><button class="link" data-act="plclose" style="padding:0">close</button></div><audio id="pl-a" controls preload="metadata"></audio></div></div>
@@ -160,7 +180,7 @@ body.playing #msg{bottom:calc(150px + env(safe-area-inset-bottom))}
 
 /* ---------- constants ---------- */
 const KEY='stoa_state_v1',DKEY='stoa_dbx',LKEY='stoa_local';
-const DOW=['sun','mon','tue','wed','thu','fri','sat'];
+const DOW=['sun','mon','tue','wed','thu','fri','sat'],DOW_L=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const MON_L=['january','february','march','april','may','june','july','august','september','october','november','december'];
 const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const REDIRECT=location.origin+location.pathname;
@@ -634,12 +654,11 @@ function streak(){
 const eveDue=()=>{const[h,m]=(S.meta.eve||'19:00').split(':').map(Number),n=new Date();return n.getHours()*60+n.getMinutes()>=h*60+m;};
 
 /* ---------- render ---------- */
-const app=$('#app'),sheet=$('#sheet');
+const app=$('#app'),sheet=$('#sheet'),book=$('#book');
 let view='today',eveOpen=null,readOpen=false,calM=null;
 function top(){
-  const t=today();
-  return `<div class="brand"><span><b>stoa</b>: a daily practice</span><button class="theme" data-act="theme" aria-label="toggle light mode">${L.theme==='light'?'\u263E dark':'\u2600 light'}</button></div>
-<div class="top"><span>${dLabel(t)}</span><span class="nav">${['today','library','kept','days','more'].map(v=>`<button data-act="view" data-v="${v}" class="${view===v?'on':''}">${v}</button>`).join('')}</span></div>`;
+  return `<div class="brand"><b>stoa</b><button class="theme" data-act="theme" aria-label="${L.theme==='light'?'switch to dark mode':'switch to light mode'}">${L.theme==='light'?'\u263E':'\u2600'}</button></div>
+<nav class="nav">${['today','library','kept','days','more'].map(v=>`<button data-act="view" data-v="${v}" class="${view===v?'on':''}">${v}</button>`).join('')}</nav>`;
 }
 function textHtml(w,id,r){
   const last=r[3]>0?r[2]:r[2]-1,spans=r[0]!==last;let h='';
@@ -658,6 +677,7 @@ function render(){
   const f={today:vToday,library:vLibrary,kept:vKept,days:vDays,more:vMore}[view]||vToday;
   app.innerHTML=top()+f();
   paintSync();
+  if(BK)bookSync();
 }
 let selActive=false;
 function softRender(){if(sheet.hidden&&!selActive)render();}
@@ -672,9 +692,11 @@ function vToday(){
   let h='',est=c0=>c0;
   {let m=0,ok=true;const add=(id,r)=>{const w=cache.get(id);if(w)m+=wordsIn(w,r);else ok=false;};
    if(d.reading)add(d.reading.w,d.reading.r);for(const[id,r]of Object.entries(d.passages||{}))if(W(id).mode==='passage')add(id,r);
-   const th=themeFor(t);
-   if(th)h+=`<p class="dim small" style="margin:-14px 0 ${ok&&!d.done?4:22}px">${MON_L[parseD(t).getMonth()]}: <button class="link" data-act="theme1" style="padding:0;color:var(--fg)">${th.name}</button> \u00B7 the discipline of ${th.part}</p>`;
-   if(ok&&!d.done)h+=`<p class="dim small" style="margin:${th?0:-14}px 0 22px">about ${mins(m)+(d.practice?PRACTICE_MIN:0)} minutes today</p>`;}
+   const th=themeFor(t),dd=parseD(t);
+   h+=`<div class="dayhd"><div class="dt">${DOW_L[dd.getDay()]}, ${dd.getDate()} ${MON_L[dd.getMonth()]}</div><div class="meta">`;
+   if(th)h+=`this month: <button class="link" data-act="theme1" style="padding:0;color:var(--fg)">${th.name}</button> \u00B7 the discipline of ${th.part}<br>`;
+   h+=d.done?'done for today':ok?`about ${mins(m)+(d.practice?PRACTICE_MIN:0)} minutes today`:'';
+   h+='</div></div>';}
   // passages
   for(const[id,r]of Object.entries(d.passages||{})){
     const m=wmeta(id);if(!m||W(id).mode!=='passage')continue;
@@ -697,6 +719,11 @@ function vToday(){
     else{
       h+=`<h1 class="wt">${esc(m.title)}</h1>${rd.label?`<div class="wsub">${esc(rd.label)}</div>`:''}<div class="by">${byline(m)}</div>`;
       if(!w)h+=`<p class="dim small">${m.local?'loading\u2026':'this book hasn\u2019t reached this device yet. it will after the next dropbox sync.'}</p>`;
+      else if(paged()){
+        const pg=L.bpg&&L.bpg.k===t+'|'+rd.w?L.bpg.i:0;
+        if(d.done)h+=`<button class="link" data-act="book">read it again</button>`;
+        else h+=`<button class="tease" data-act="book">${esc(teaser(w,rd.r))}</button><button class="beginbtn" data-act="book">${pg>0?'continue reading \u00B7 page '+(pg+1):'begin reading'} \u2192</button>`;
+      }
       else if(d.done&&!readOpen)h+=`<button class="link" data-act="reopen">show today\u2019s reading again</button>`;
       else h+=textHtml(w,rd.w,rd.r);
     }
@@ -904,6 +931,7 @@ function readerSheet(){
 <label>text width</label>${o('rwidth',L.width,Object.entries(WIDTHS).map(([k,v])=>[k,v[0]]))}
 <label>margins</label>${o('rmargin',L.margin,Object.entries(MARGINS).map(([k,v])=>[k,v[0]]))}
 <label>alignment</label>${o('ralign',L.align,[['left','left'],['justify','justified']])}
+<label>today\u2019s reading</label>${o('rpage',paged()?'pages':'scroll',[['pages','turn pages'],['scroll','scroll']])}
 <p class="dim small" style="margin-top:14px">saved on this device only, so phone and iPad can differ.</p>
 <div class="btns"><button data-act="rdefault">defaults</button><button class="go" data-act="close">done</button></div>`);
 }
@@ -930,6 +958,86 @@ function connectSheet(){
 <div class="err"></div>
 <div class="btns"><button class="go" data-act="docon">connect</button><button data-act="close">cancel</button></div>`);
 }
+
+/* ---------- book: today's reading as turnable pages ---------- */
+const paged=()=>L.page!=='scroll';
+function teaser(w,r){
+  for(const x of iter(w,r)){const raw=w.sections[x.s].p[x.p];if(raw[0]==='#')continue;
+    const s=raw.replace(/^>/,'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+    if(!s)continue;const ws=s.split(/\s+/);return ws.length>42?ws.slice(0,38).join(' ')+'\u2026':s;}
+  return '';
+}
+let BK=null,bkSel=false,bkT=null,bkRz=0;
+function bookOpen(){
+  const t=today(),d=S.days[t],rd=d&&d.reading,m=rd&&wmeta(rd.w),w=rd&&cache.get(rd.w);if(!w||!m)return;
+  const key=t+'|'+rd.w;
+  book.innerHTML=`<div class="bh"><button class="link" data-act="bookclose">\u2190 today</button><span class="bt">${esc(m.title)}</span><button class="link" data-act="reader" aria-label="reading settings">Aa</button></div>
+<div class="pgv"><div class="pgc"><h1 class="wt">${esc(m.title)}</h1>${rd.label?`<div class="wsub">${esc(rd.label)}</div>`:''}<div class="by">${byline(m)}</div>${textHtml(w,rd.w,rd.r)}<div class="endpg">\u00B7 end of today\u2019s reading \u00B7<br><button class="link" data-act="bookclose">back to today \u2192</button></div></div></div>
+<div class="bf"><span class="pgn"></span></div>`;
+  book.hidden=false;document.body.classList.add('booking');
+  BK={key,i:L.bpg&&L.bpg.k===key?L.bpg.i:0,n:0,W:0,G:0};
+  bookWire();bookLayout();
+}
+function bookClose(){book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');render();}
+function bookSync(){ // after a render: close if today's reading changed, else re-measure
+  const t=today(),d=S.days[t],rd=d&&d.reading;
+  if(!rd||t+'|'+rd.w!==BK.key){book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');return;}
+  bookLayout();
+}
+function bookLayout(){
+  if(!BK)return;const v=book.querySelector('.pgv'),c=book.querySelector('.pgc');if(!v||!c)return;
+  const W=v.clientWidth;if(!W)return;const G=Math.round(Math.max(24,W*.08));
+  const oldN=BK.n,frac=oldN>1?BK.i/(oldN-1):null;
+  c.style.columnWidth=W+'px';c.style.columnGap=G+'px';
+  const last=c.lastElementChild,span=last.getBoundingClientRect().right-c.getBoundingClientRect().left;
+  const n=Math.max(1,Math.ceil((span-2)/(W+G)));
+  if(oldN&&n!==oldN&&frac!==null)BK.i=Math.round(frac*(n-1));
+  BK.n=n;BK.W=W;BK.G=G;bookGo(BK.i,false);
+}
+function bookGo(i,anim=true){
+  if(!BK)return;i=Math.max(0,Math.min(BK.n-1,i));BK.i=i;
+  const c=book.querySelector('.pgc');if(!c)return;
+  c.style.transition=anim?'':'none';c.style.transform=`translate3d(${-i*(BK.W+BK.G)}px,0,0)`;
+  book.querySelector('.pgn').textContent=(i+1)+' of '+BK.n;
+  L.bpg={k:BK.key,i};lsave();
+}
+function bookWire(){
+  const v=book.querySelector('.pgv'),c=book.querySelector('.pgc');let tx=null;
+  const selNow=()=>{const s=getSelection();return !!(s&&!s.isCollapsed);};
+  const z=book;
+  z.addEventListener('pointerdown',()=>{bkSel=selNow();});
+  z.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){tx=null;return;}const p=e.touches[0];
+    tx={x:p.clientX,y:p.clientY,t:Date.now(),drag:false,sel:selNow()};
+  },{passive:true});
+  z.addEventListener('touchmove',e=>{
+    if(!tx||tx.sel||!BK)return;const p=e.touches[0],dx=p.clientX-tx.x,dy=p.clientY-tx.y;
+    if(!tx.drag){
+      if(Date.now()-tx.t>350){tx=null;return;}            // a long press is text selection, not a swipe
+      if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2)tx.drag=true;
+      else if(Math.abs(dy)>14){tx=null;return;}
+      else return;
+    }
+    e.preventDefault();
+    const edge=(BK.i===0&&dx>0)||(BK.i===BK.n-1&&dx<0);
+    c.style.transition='none';c.style.transform=`translate3d(${-BK.i*(BK.W+BK.G)+(edge?dx/3:dx)}px,0,0)`;
+  },{passive:false});
+  const end=e=>{
+    if(!tx||!BK){tx=null;return;}
+    if(tx.drag){const p=e.changedTouches[0],dx=p.clientX-tx.x,dt=Date.now()-tx.t;
+      const turn=Math.abs(dx)>Math.min(90,BK.W*.22)||(Math.abs(dx)>30&&dt<280);
+      bookGo(BK.i+(turn?(dx<0?1:-1):0));}
+    tx=null;
+  };
+  z.addEventListener('touchend',end);z.addEventListener('touchcancel',end);
+  // tap the outer edges to turn: right third forward, left third back
+  z.addEventListener('click',e=>{
+    if(!BK||e.target.closest('button,a,.bh')||bkSel||selNow())return;
+    const x=e.clientX,ww=innerWidth;
+    if(x>ww*.67)bookGo(BK.i+1);else if(x<ww*.33)bookGo(BK.i-1);
+  });
+}
+addEventListener('resize',()=>{clearTimeout(bkRz);bkRz=setTimeout(()=>{if(BK)bookLayout();},150);});
 
 /* ---------- obsidian / kept ---------- */
 function obsidianMd(ds){
@@ -1380,7 +1488,10 @@ const H={
   rwidth(a){L.width=a.dataset.v;lsave();applyLook();readerSheet();},
   rmargin(a){L.margin=a.dataset.v;lsave();applyLook();readerSheet();},
   ralign(a){L.align=a.dataset.v;lsave();applyLook();readerSheet();},
-  rdefault(){Object.assign(L,{size:19,font:'iowan',lh:1.62,width:'medium',margin:'normal',align:'left'});lsave();applyLook();readerSheet();},
+  rpage(a){L.page=a.dataset.v;lsave();readerSheet();},
+  book(){bookOpen();},
+  bookclose(){bookClose();},
+  rdefault(){Object.assign(L,{size:19,font:'iowan',lh:1.62,width:'medium',margin:'normal',align:'left',page:'pages'});lsave();applyLook();readerSheet();},
   practices(){practicesSheet();},
   themes(a){S.meta.themes=a.dataset.v==='1';stamp(S.meta);save();render();},
   theme1(){const th=themeFor(today());if(!th)return;openSheet(`<h2>${MON_L[parseD(today()).getMonth()]}: ${esc(th.name)}</h2><p class="pt">${esc(th.blurb)}</p><p class="dim small">part of the discipline of ${th.part}. practices this month: ${th.cards.map(id=>cardBy(id)).filter(Boolean).map(c=>esc(c.name)).join(', ')}.</p><p class="dim small">works that fit, and come up more often: ${allWorks().filter(w=>fitsTheme(w.id,th)).map(w=>'<i>'+esc(w.title)+'</i>').join(', ')||'scoring the library\u2026'}. <i>read another</i> also leans toward it.</p><div class="btns"><button data-act="themeyear">the whole year</button><button data-act="close">close</button></div>`);},
@@ -1429,7 +1540,13 @@ document.addEventListener('change',e=>{
 });
 $('#epubfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)importFile(f);});
 $('#restorefile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>restoreText(String(r.result));r.readAsText(f);});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)H.close();if(e.key==='Enter'&&e.target.id==='pod-q')H.podfind();});
+document.addEventListener('keydown',e=>{
+  if(BK&&sheet.hidden){
+    if(e.key==='Escape')return bookClose();
+    const k={ArrowRight:1,ArrowDown:1,PageDown:1,' ':1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1}[e.key];
+    if(k&&!e.target.closest('input,textarea')){e.preventDefault();bookGo(BK.i+(e.shiftKey&&e.key===' '?-1:k));return;}
+  }
+  if(e.key==='Escape'&&!sheet.hidden)H.close();if(e.key==='Enter'&&e.target.id==='pod-q')H.podfind();});
 
 /* ---------- dropbox sync ---------- */
 let SS={txt:'',err:''};
