@@ -825,6 +825,7 @@ function vMore(){
 <div class="sec"><div>practices</div><p class="dim small" style="margin:4px 0 10px">${on} of ${all} in the daily rotation.</p><button data-act="practices">edit practices</button><div class="opts" style="margin-top:14px"><button class="opt${themeOn()?' on':''}" data-act="themes" data-v="1">monthly themes</button><button class="opt${themeOn()?'':' on'}" data-act="themes" data-v="0">no themes</button></div><p class="dim small" style="margin:8px 0 0">a theme for each month, loosely after The Daily Stoic: practices and readings that fit it come up more often.</p><button class="link" data-act="themeyear">see the year</button></div>
 <div class="sec"><div>podcasts</div><p class="dim small" style="margin:4px 0 10px">${podList().length?podList().map(p=>esc(p.name)).join(' \u00B7 '):'none yet. add a show and its latest episodes appear on the today page.'}</p><button data-act="pods">edit podcasts</button></div>
 <div class="sec"><div>sync</div><div style="margin-top:8px">${dbx}</div></div>
+${D.refresh?obsSec():''}
 <div class="sec"><div>backup</div><p class="dim small" style="margin:6px 0 0">one json file with everything: progress, kept passages, practices and your imported books.</p><div class="btns" style="margin-top:12px"><button data-act="exportjson">export backup</button><button data-act="restore">restore backup</button></div></div>
 <div class="sec"><div>texts</div><p class="dim small" style="margin:6px 0 0">the built-in library is public domain, from <a href="https://standardebooks.org" style="color:inherit">Standard Ebooks</a> editions. your imported books stay on your devices and in your own dropbox, never in the app\u2019s repo.</p></div>`;
 }
@@ -1038,6 +1039,89 @@ function bookWire(){
   });
 }
 addEventListener('resize',()=>{clearTimeout(bkRz);bkRz=setTimeout(()=>{if(BK)bookLayout();},150);});
+
+/* ---------- obsidian folder: stoa writes markdown into the vault in dropbox ---------- */
+const obsCfg=()=>{const o=S.meta.obs||{};return{dir:o.dir||'',days:o.days!==false,kept:o.kept!==false,name:o.name||'stoa YYYY-MM-DD',kname:o.kname||'stoa kept'};};
+const obsDir=()=>obsCfg().dir;
+const obsDayName=ds=>{const c=obsCfg(),[y,m,d]=ds.split('-');return c.name.replace(/YYYY/g,y).replace(/MM/g,m).replace(/DD/g,d).replace(/[\\/:*?"<>|#^\[\]]/g,'-').trim()||'stoa '+ds;};
+const obsSafe=s=>s.replace(/[\\/:*?"<>|#^\[\]]/g,'-').trim();
+const OBS_DAYS=45;
+function obsSec(){
+  const c=obsCfg(),what=[c.days&&'a note for each day you practise',c.kept&&'<i>'+esc(obsSafe(c.kname))+'.md</i> with every kept passage'].filter(Boolean).join(' and ')||'nothing (both are off)';
+  return `<div class="sec"><div>notes folder</div>${c.dir
+    ?`<p class="dim small" style="margin:4px 0 10px">writing to <span style="color:var(--fg)">${esc(c.dir)}</span>: ${what}. ${L.obsAt?'last written '+dLabel(dk(L.obsAt))+' '+hm(L.obsAt)+'.':''}${L.obsErr?' <span class="danger">'+esc(L.obsErr)+'</span>':''}</p><div class="btns" style="margin-top:0"><button data-act="obsset">settings</button>${c.days?'<button data-act="obsall">write all past days</button>':''}</div>`
+    :`<p class="dim small" style="margin:4px 0 10px">if your obsidian vault (or any markdown notes folder) lives in dropbox, stoa can write each day and your kept passages straight into it as markdown notes.</p><button data-act="obsset">choose a folder</button>`}</div>`;
+}
+function obsSheet(){
+  const c=obsCfg(),ck=(id,on,l)=>`<div class="chk"><button data-act="obstog" data-k="${id}">${on?'[x]':'[ ]'}</button><span style="flex:1">${l}</span></div>`;
+  openSheet(`<h2>notes folder</h2>
+<p class="dim small">a folder in your dropbox, as a path from the top of your dropbox. stoa creates the last folder if it doesn’t exist. for example:</p>
+<p class="code">/Obsidian/My Vault/stoa</p>
+<p class="dim small">if you sync obsidian with the remotely save plugin, the vault is usually at <i>/Apps/remotely-save/vault name</i>. your stoa dropbox app needs “full dropbox” access to reach a folder outside its own.</p>
+<label for="o-dir">folder</label><input id="o-dir" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="/Obsidian/My Vault/stoa" value="${esc(c.dir)}">
+<label>write</label>
+<div id="o-what">${ck('days',c.days,'a note for each day: reading, practice, done, and that day’s kept passages')}${ck('kept',c.kept,'one note with all kept passages, newest first')}</div>
+<label for="o-name">day note name <span class="dim">(YYYY, MM, DD become the date)</span></label><input id="o-name" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.name)}">
+<label for="o-kname">kept note name</label><input id="o-kname" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.kname)}">
+<p class="dim small" style="margin-top:12px">stoa rewrites these notes when something changes, so put your own thoughts in other notes and link to them. if your daily notes are named by date alone, keep a prefix like “stoa” here so the names don’t clash.</p>
+<div class="err"></div>
+<div class="btns"><button class="go" data-act="obssave">save</button>${c.dir?'<button class="danger" data-act="obsoff">stop writing</button>':''}<button data-act="close">cancel</button></div>`);
+}
+async function obsSave(){
+  let dir=($('#o-dir').value||'').trim().replace(/\/+$/,'');
+  if(!dir)return sheetErr('type a folder path.');
+  if(dir[0]!=='/')dir='/'+dir;
+  const tog=k=>$('#o-what [data-k='+k+']').textContent==='[x]';
+  const name=($('#o-name').value||'').trim()||'stoa YYYY-MM-DD',kname=($('#o-kname').value||'').trim()||'stoa kept';
+  if(!/YYYY/.test(name)||!/MM/.test(name)||!/DD/.test(name))return sheetErr('the day note name needs YYYY, MM and DD in it.');
+  const parent=dir.slice(0,dir.lastIndexOf('/'))||'';
+  sheetErr('checking…');
+  try{
+    if(parent){
+      const r=await api('https://api.dropboxapi.com/2/files/get_metadata',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:parent})});
+      if(!r.ok){const x=await r.text();
+        if(x.includes('not_found'))return sheetErr('stoa can’t find '+parent+' in your dropbox. check the path. if your stoa dropbox app has “app folder” access, it can only see its own folder: it needs “full dropbox”.');
+        return sheetErr('dropbox said: '+x.slice(0,140));}
+    }
+  }catch(e){return sheetErr(String(e.message||e));}
+  S.meta.obs={dir,days:tog('days'),kept:tog('kept'),name,kname};stamp(S.meta);save();L.obsH={};L.obsErr='';lsave();closeSheet();
+  flash('writing…');await obsWrite();render();
+  flash(L.obsErr?'couldn’t write: '+L.obsErr:'written to your notes folder',!L.obsErr,!!L.obsErr);
+}
+function obsDayMd(ds){
+  const body=obsidianMd(ds).split('\n').slice(1).join('\n').trim();
+  const d=S.days[ds]||{},th=themeOn()&&themeFor(ds);
+  return `---\ndate: ${ds}\nsource: stoa\n${th?'theme: '+th.name.toLowerCase()+'\n':''}done: ${!!d.done}\n---\n\n${body}\n`;
+}
+function obsKeptMd(){
+  const ks=keptList(),c=obsCfg();
+  return '---\nsource: stoa\n---\n\n'+(ks.length?ks.map(k=>keptMd(k)+'\n\nkept '+k.date+(c.days?' · [['+obsDayName(k.date)+']]':'')).join('\n\n---\n\n'):'nothing kept yet.')+'\n';
+}
+const hashS=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+s.length;};
+async function dbxPutText(path,text){
+  const r=await api('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream','Dropbox-API-Arg':arg({path,mode:{'.tag':'overwrite'},autorename:false,mute:true})},body:new Blob([text])});
+  if(!r.ok)throw new Error((await r.text()).slice(0,140)||('upload '+r.status));
+}
+let obsBusy=false;
+async function obsWrite(all){
+  const c=obsCfg(),dir=c.dir;if(!dir||!D.refresh||obsBusy)return;obsBusy=true;
+  try{
+    L.obsH=L.obsH||{};const files=[],since=addDays(today(),-OBS_DAYS),hasKeep=new Set(keptList().map(k=>k.date));
+    for(const ds of Object.keys(S.days).sort()){
+      const d=S.days[ds];if(!d||(!all&&ds<since))continue;
+      if(c.days&&(d.done||d.eve||hasKeep.has(ds)))files.push([dir+'/'+obsDayName(ds)+'.md',obsDayMd(ds)]);
+    }
+    if(c.kept)files.push([dir+'/'+obsSafe(c.kname)+'.md',obsKeptMd()]);
+    let n=0;
+    for(const[path,text]of files){
+      const h=hashS(text),k=path.toLowerCase();if(L.obsH[k]===h)continue;
+      await dbxPutText(path,text);L.obsH[k]=h;n++;
+      if(n%10===0)lsave();
+    }
+    L.obsErr='';if(n)L.obsAt=Date.now();lsave();
+  }catch(e){L.obsErr=String(e.message||e).slice(0,140);lsave();}
+  obsBusy=false;
+}
 
 /* ---------- obsidian / kept ---------- */
 function obsidianMd(ds){
@@ -1530,6 +1614,11 @@ const H={
     location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:key,response_type:'code',code_challenge:ch,code_challenge_method:'S256',token_access_type:'offline',redirect_uri:REDIRECT});
   },
   sync(){sync(true);},
+  obsset(){obsSheet();},
+  obssave(){obsSave();},
+  obstog(a){a.textContent=a.textContent==='[x]'?'[ ]':'[x]';},
+  obsoff(){S.meta.obs=null;stamp(S.meta);save();closeSheet();flash('stopped writing to obsidian');},
+  obsall(){obsWrite(true).then(()=>{render();flash(L.obsErr?'couldn\u2019t write: '+L.obsErr:'past days written',!L.obsErr,!!L.obsErr);});},
   disc(){confirmSheet('disconnect dropbox? your data stays on this device and in dropbox, but this device stops syncing.','discyes','','disconnect');},
   discyes(){localStorage.removeItem(DKEY);D={};L.up={};lsave();setSS('');closeSheet();}
 };
@@ -1620,6 +1709,7 @@ async function sync(manual){
     }
     if(await syncBooks())changed=true;
     setSS('synced '+hm(Date.now()));
+    await obsWrite();
   }catch(e){setSS(navigator.onLine?'sync error':'offline',navigator.onLine?String(e.message||e):'');}
   syncing=false;
   if(changed)softRender();

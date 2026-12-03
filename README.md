@@ -74,6 +74,16 @@ more → **podcasts** → search a show by name and add it. the latest 3 episode
 
 state is `/stoa/state.json`, books are `/stoa/books/<id>.json`. each device merges its changes, so two devices open at once is safe.
 
+## notes folder (Obsidian or any markdown notes in Dropbox)
+
+if your notes live in Dropbox (an Obsidian vault synced with the Remotely Save plugin, or any folder of markdown files), stoa can write into it on every sync. once Dropbox is connected: more → notes folder → choose a folder.
+
+- **folder:** a path from the top of your Dropbox, e.g. `/Obsidian/My Vault/stoa`. Remotely Save usually keeps a vault at `/Apps/remotely-save/<vault name>`. reaching a folder outside stoa's own needs a Dropbox app with **Full Dropbox** access.
+- **what to write:** a note for each day you practise (reading, practice, done, that day's kept passages, with `date`, `theme` and `done` in the frontmatter), and one note with every kept passage, newest first. turn either off.
+- **names:** day notes default to `stoa YYYY-MM-DD`, and the kept note defaults to `stoa kept`. both can be changed. keep a prefix if your own daily notes are named by date alone.
+- stoa rewrites these notes when something changes, so write your own thoughts in other notes and link to them.
+- new devices write the last 45 days. *write all past days* fills in the rest.
+
 ## backup
 
 more → **export backup** saves one JSON file with everything, including imported books. **restore backup** merges it back in.
