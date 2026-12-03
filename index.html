@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="stoa">
+<meta name="theme-color" content="#0c0c0c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>stoa</title>
+<script>try{if(JSON.parse(localStorage.getItem('stoa_local')||'{}').theme==='light')document.documentElement.dataset.theme='light';}catch(e){}</script>
+<style>
+:root{--bg:#0c0c0c;--fg:#cfcfcf;--dim:#707070;--faint:#262626;--line:#3a3a3a;--hi:#5a5a5a;--txt:#d6d2ca;--green:#86c98a;--red:#a26a6a;--sel:rgba(134,201,138,.25);--rs:19px;color-scheme:dark;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
+  --serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
+:root[data-theme=light]{--bg:#f6f3ec;--fg:#2b2a27;--dim:#8b877e;--faint:#e3ded3;--line:#cbc5b8;--hi:#9d978a;--txt:#24211c;--green:#3f7d46;--red:#a04848;--sel:rgba(63,125,70,.2);color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 var(--mono);-webkit-text-size-adjust:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+::selection{background:var(--sel)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:1px solid var(--dim);outline-offset:2px}
+#app{max-width:640px;margin:0 auto;padding:20px 20px 90px}
+.brand{font-size:12px;color:var(--dim);margin-bottom:16px;display:flex;justify-content:space-between;align-items:baseline}
+.brand b{color:var(--fg);font-weight:500;font-size:15px}
+.top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--dim);margin-bottom:28px;gap:10px}
+.nav{white-space:nowrap}
+.nav button{margin-left:12px;color:var(--dim);padding:6px 0}
+.nav button.on{color:var(--fg)}
+.theme{color:var(--dim);font-size:13px;padding:4px 0 4px 10px}
+.dim{color:var(--dim)}
+.small{font-size:12px}
+.link{color:var(--dim);font-size:12px;padding:6px 0}
+.link:hover{color:var(--fg)}
+p{margin:0 0 12px}
+.blk{border-top:1px solid var(--faint);padding:22px 0 26px}
+.blk:first-of-type{border-top:0;padding-top:0}
+.lbl{display:flex;justify-content:space-between;gap:12px;width:100%;font-size:12px;color:var(--dim);margin-bottom:14px;text-transform:lowercase}
+.lbl span{text-align:right}
+.wt{font-family:var(--serif);font-weight:400;font-size:calc(var(--rs) * 1.35);line-height:1.25;margin:0 0 4px;color:var(--txt)}
+.wsub{font-family:var(--serif);font-style:italic;font-size:calc(var(--rs) * .95);color:var(--txt);opacity:.85;margin-bottom:4px}
+.by{font-size:12px;color:var(--dim);margin-bottom:22px}
+.text{font-family:var(--serif);font-size:var(--rs);line-height:1.62;color:var(--txt);max-width:34em;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.text p{margin:0 0 .85em}
+.text blockquote{margin:0 0 .85em 1.4em;font-style:italic}
+.text blockquote i{font-style:normal}
+.text h4.sh{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--dim);margin:1.6em 0 .8em;letter-spacing:.04em}
+.text h4.sh:first-child{margin-top:0}
+.text h5{font-size:.9em;font-weight:600;margin:1.4em 0 .6em}
+.row{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:14px}
+.pn{font-family:var(--serif);font-weight:400;font-size:calc(var(--rs) * 1.2);margin:0 0 4px;color:var(--txt)}
+.pt{font-family:var(--serif);font-size:calc(var(--rs) * .9);line-height:1.58;color:var(--txt);max-width:34em;margin:0 0 14px}
+.ph{font-size:11px;color:var(--dim);margin:0 0 4px;letter-spacing:.04em}
+.donebtn{display:block;width:100%;border:1px solid var(--line);border-radius:2px;padding:20px 18px;font-size:15px;text-align:center;margin:6px 0 4px;user-select:none;-webkit-user-select:none}
+.donebtn.on{color:var(--green);border-color:var(--green)}
+.donebtn.sm{padding:14px;font-size:13px;margin-top:18px}
+.undo{display:block;text-align:center;margin:6px auto 0}
+.prompts{font-family:var(--serif);font-size:calc(var(--rs) * .95);line-height:1.5;color:var(--txt);padding-left:1.3em;margin:0 0 16px}
+.prompts li{margin-bottom:8px}
+.foot{margin-top:22px;font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+.pas{border-left:2px solid var(--faint);padding-left:14px;margin-bottom:6px}
+.collapsed{font-family:var(--serif);font-style:italic;color:var(--dim);font-size:calc(var(--rs) * .9)}
+/* lists */
+.sec{border-bottom:1px solid var(--faint);padding:16px 0 18px}
+.sec:last-child{border-bottom:0}
+.sh2{font-size:12px;color:var(--dim);margin:26px 0 6px}
+.wrow{display:flex;justify-content:space-between;gap:14px;width:100%;padding:12px 0;border-bottom:1px solid var(--faint)}
+.wrow>span:first-child{min-width:0;overflow-wrap:anywhere}
+.wrow .t{font-family:var(--serif);font-size:16px;color:var(--txt)}
+.wrow .m{font-size:12px;color:var(--dim);text-align:right;white-space:nowrap}
+.wrow.off .t{color:var(--dim)}
+.kept{border-bottom:1px solid var(--faint);padding:18px 0}
+.kept .q{font-family:var(--serif);font-size:calc(var(--rs) * .92);line-height:1.55;color:var(--txt);margin:0 0 8px;white-space:pre-wrap}
+.kept .r{font-size:12px;color:var(--dim)}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opt{flex:1;min-width:64px;text-align:center;border:1px solid var(--faint);padding:10px 4px;color:var(--dim);font-size:12px}
+.opt.on{color:var(--fg);border-color:var(--hi)}
+.ok{color:var(--green)}
+.miss{color:var(--red)}
+/* calendar */
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.calttl{flex:1;text-align:center;font-size:15px;padding:10px 0}
+.mv{width:44px;height:44px;text-align:center;font-size:18px}
+.mv:disabled{opacity:.2;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wd{color:var(--dim);font-size:11px;text-align:center;padding:4px 0}
+.cell{display:flex;flex-direction:column;align-items:center;min-height:54px;border:1px solid var(--faint);border-radius:2px;padding:6px 2px 4px;font-size:12px;color:var(--dim);text-align:center}
+.cell.blank{border:0}
+.cell.today{border-color:var(--hi);color:var(--fg)}
+.cell.done{color:var(--green);border-color:var(--green)}
+.cell:disabled{opacity:.3;cursor:default}
+.cell i{font-style:normal;font-size:10px;margin-top:4px;min-height:12px}
+.stat{display:flex;gap:28px;margin:20px 0 0;font-size:12px;color:var(--dim)}
+.stat b{display:block;font-weight:400;font-size:22px;color:var(--fg)}
+/* sheet */
+#sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(24px + env(safe-area-inset-top)) 20px calc(60px + env(safe-area-inset-bottom));z-index:5}
+#sheet[hidden]{display:none}
+#sheet .in{max-width:640px;margin:0 auto}
+h2{font-size:14px;font-weight:500;margin:0 0 20px}
+label{display:block;color:var(--dim);font-size:12px;margin:18px 0 6px}
+input,select,textarea{width:100%;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:2px;padding:10px;font:inherit;font-size:16px}
+select{-webkit-appearance:none;appearance:none}
+textarea{resize:vertical;min-height:90px;line-height:1.5;font-family:var(--serif)}
+.btns{display:flex;flex-wrap:wrap;gap:14px 24px;margin-top:26px}
+.go{color:var(--green)}
+.danger{color:var(--red)}
+.err{color:var(--red);font-size:12px;min-height:18px;margin-top:14px}
+.code{word-break:break-all;user-select:all;-webkit-user-select:all;border:1px solid var(--faint);padding:8px 10px;font-size:12px}
+.chk{display:flex;gap:12px;width:100%;padding:9px 0;border-bottom:1px solid var(--faint);font-size:13px}
+.chk>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.chk.off{color:var(--dim)}
+.chk .w{color:var(--dim);white-space:nowrap}
+.stick{position:sticky;bottom:calc(-60px - env(safe-area-inset-bottom));background:var(--bg);padding:14px 0 calc(60px + env(safe-area-inset-bottom));border-top:1px solid var(--faint);margin-top:16px}
+/* podcasts */
+.ep{display:flex;justify-content:space-between;gap:14px;width:100%;padding:10px 0;border-bottom:1px solid var(--faint);font-size:13px}
+.ep>span:first-child{min-width:0;overflow-wrap:anywhere}
+.ep .m{color:var(--dim);font-size:12px;white-space:nowrap;text-align:right}
+.ep.on{color:var(--green)}
+.show{font-size:12px;color:var(--dim);margin:14px 0 2px}
+#player{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:6}
+#player[hidden]{display:none}
+#player .pi{max-width:640px;margin:0 auto}
+#player .pt2{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--dim);margin-bottom:6px}
+#player .pt2 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#player audio{width:100%;height:36px}
+body.playing #app{padding-bottom:170px}
+body.playing #keepbar{bottom:calc(100px + env(safe-area-inset-bottom))}
+body.playing #msg{bottom:calc(150px + env(safe-area-inset-bottom))}
+/* keep bar + message */
+#keepbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);border:1px solid var(--hi);border-radius:2px;padding:12px 26px;font-size:13px;z-index:7;box-shadow:0 2px 14px rgba(0,0,0,.35)}
+#keepbar[hidden]{display:none}
+#msg{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));text-align:center;color:var(--dim);font-size:12px;opacity:0;transition:opacity 1.4s ease;pointer-events:none;z-index:8}
+#msg.show{opacity:1;transition:opacity .25s ease}
+#msg.ok{color:var(--green)}
+#msg.bad{color:var(--red)}
+@media (hover:hover) and (pointer:fine){
+#app{padding:16px 20px 60px}
+.donebtn{padding:14px}
+.wrow{padding:9px 0}
+.cell{min-height:40px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet" hidden></div>
+<button id="keepbar" hidden>keep this passage</button>
+<div id="player" hidden><div class="pi"><div class="pt2"><span id="pl-t"></span><button class="link" data-act="plclose" style="padding:0">close</button></div><audio id="pl-a" controls preload="metadata"></audio></div></div>
+<div id="msg"></div>
+<input type="file" id="epubfile" accept=".epub,application/epub+zip" hidden>
+<input type="file" id="restorefile" accept=".json,application/json" hidden>
+
+<script>
+(()=>{
+'use strict';
+
+/* ---------- constants ---------- */
+const KEY='stoa_state_v1',DKEY='stoa_dbx',LKEY='stoa_local';
+const DOW=['sun','mon','tue','wed','thu','fri','sat'];
+const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const REDIRECT=location.origin+location.pathname;
+const LENGTHS=[[700,'~4 min'],[1100,'~6 min'],[1600,'~9 min']];
+const MAX_DAYS=12,PRACTICE_MIN=5;   // a run never ties up the rotation longer than this; practice time for the session estimate
+const WPM=180,MIN_W=200;
+const EVE=['What did I do well today?','Where did I fall short?','What will I do differently tomorrow?'];
+
+/* practice cards: written for stoa. sources are references only. */
+const CARDS=[
+{id:'control',name:'The dichotomy of control',src:'Epictetus, Enchiridion 1',
+ idea:'Some things are up to you: your judgments, intentions and responses. Everything else (other people, outcomes, your body, your reputation) is not. Calm comes from putting your effort where your power actually is.',
+ how:'Pick one thing on today\u2019s plate that\u2019s bothering you. Split it into two columns: what\u2019s up to me, and what isn\u2019t. For the first column, choose one action. For the second, say plainly, \u201cthis is not up to me,\u201d and set it down for now.',
+ notice:'How much of the worry sat in the second column.',
+ review:'Where did I spend effort today on something that wasn\u2019t up to me?'},
+{id:'premeditatio',name:'Rehearse what could go wrong',src:'Seneca, Letters 24 and 91',
+ idea:'Premeditatio malorum: picture the day\u2019s possible setbacks before they arrive, so they land as expected weather instead of shocks. It isn\u2019t pessimism. It\u2019s rehearsal.',
+ how:'Take two minutes with today\u2019s plans. For each, ask what might go wrong: a delay, a rude reply, a no, your own tiredness. Picture it happening, then picture yourself meeting it calmly and well.',
+ notice:'Whether anything you rehearsed happened, and whether it felt smaller when it did.',
+ review:'Did anything I rehearsed this morning come up? How did I meet it?'},
+{id:'above',name:'The view from above',src:'Marcus Aurelius, Meditations 7.48, 9.30',
+ idea:'Zoom out until today\u2019s problem takes its true size: one person, in one city, on one planet, in a very long stretch of time.',
+ how:'Close your eyes. See yourself where you\u2019re sitting, then rise: the room, the building, the street, the city, the coastline, the curve of the earth. Hold the view for a few breaths. Come back down and look at the problem again.',
+ notice:'What still matters from up there, and what doesn\u2019t.',
+ review:'What looked big today that would look small from above?'},
+{id:'discomfort',name:'Voluntary discomfort',src:'Seneca, Letters 18; Musonius Rufus, Lecture 6',
+ idea:'Choose a small hardship on purpose, so that comfort becomes something you enjoy rather than something you need.',
+ how:'Pick one: a cold shower, a skipped snack, walking instead of riding, an hour without your phone, plain food for a meal. Do it today without announcing it.',
+ notice:'How quickly the discomfort fades once you stop resisting it.',
+ review:'What did I go without today, and did I actually miss it?'},
+{id:'negviz',name:'Negative visualization',src:'Epictetus, Enchiridion 3; Seneca, To Marcia 10',
+ idea:'Briefly imagine losing someone or something you love. It isn\u2019t morbid: it turns the ordinary back into something you notice.',
+ how:'Choose one person, possession or ability you take for granted. For a minute, imagine it gone. Then come back to the fact that, today, it isn\u2019t. Do one small thing that honours it: a message, a call, a moment of attention.',
+ notice:'The relief, and how fast it fades if you don\u2019t act on it.',
+ review:'What did I appreciate today that I usually overlook?'},
+{id:'reserve',name:'The reserve clause',src:'Seneca, On Peace of Mind 13; Epictetus, Enchiridion 2',
+ idea:'Plan wholeheartedly, but hold the outcome lightly: \u201cI\u2019ll do this, if nothing prevents me.\u201d',
+ how:'Write down today\u2019s three main intentions. Add to each: \u201c\u2026if nothing prevents me.\u201d When something does get in the way, repeat the clause instead of fighting the interruption.',
+ notice:'The first second after a plan breaks, and what you do with it.',
+ review:'Which plan was interrupted today, and could I let it go with the reserve clause?'},
+{id:'mori',name:'Memento mori',src:'Marcus Aurelius, Meditations 2.11; Seneca, Letters 12',
+ idea:'Remember that you will die. Not to frighten yourself, but to sort what matters from what doesn\u2019t.',
+ how:'Ask: if this were my last ordinary day, what would I do differently in the next hour? Do that thing, or a small piece of it.',
+ notice:'Which of today\u2019s worries survive the question.',
+ review:'Did I spend today as if it counted?'},
+{id:'circles',name:'The circles of Hierocles',src:'Hierocles, preserved in Stobaeus\u2019 Anthology',
+ idea:'Picture yourself at the centre of widening circles: family, friends, neighbours, city, everyone. The practice is to draw the outer circles inward, treating strangers a little more like kin.',
+ how:'Pick someone from an outer circle you\u2019ll meet today: a shop clerk, a neighbour, a driver, a colleague you barely know. Treat them, in one concrete way, as you would someone a circle closer.',
+ notice:'How they respond, and what it does to your own mood.',
+ review:'Who did I draw a circle closer today?'},
+{id:'roles',name:'Know your roles',src:'Epictetus, Discourses 2.10; Enchiridion 30',
+ idea:'You\u2019re a human being, and also a parent, a friend, a writer, a neighbour. Each role carries its own duties. You find what to do by asking what the role calls for.',
+ how:'List the roles you\u2019ll play today, three to five. For each, write one thing a good person in that role would do today. Pick one and do it.',
+ notice:'Where two roles pull against each other.',
+ review:'Which role did I honour today, and which did I neglect?'},
+{id:'sympatheia',name:'Sympatheia',src:'Marcus Aurelius, Meditations 4.40, 6.38',
+ idea:'Everything is woven together. Your breakfast, your city and the strangers on your street are parts of one connected whole.',
+ how:'Take one ordinary thing in front of you (a cup of coffee, a shirt, a bowl of rice) and trace it back: who grew it, carried it, made it, sold it. Count roughly how many people it took to reach you.',
+ notice:'Your attitude toward the next stranger you meet.',
+ review:'Where did I feel part of something larger today?'},
+{id:'judgment',name:'Event and judgment',src:'Epictetus, Enchiridion 5',
+ idea:'Things don\u2019t upset us; our judgments about them do. Between the event and the reaction sits an opinion, and opinions can be examined.',
+ how:'The next time something annoys you today, split it in two: what actually happened (what a camera would record) and what you added (it\u2019s unfair, they don\u2019t respect me, this is a disaster). Ask whether the addition is true, and whether it helps.',
+ notice:'How often the sting lives in the addition.',
+ review:'What judgment did I add to an event today, and was it true?'},
+{id:'citadel',name:'The inner citadel',src:'Marcus Aurelius, Meditations 4.3, 8.48',
+ idea:'There\u2019s a place in you nothing outside can storm: your power to choose your response. You can retreat there at any moment without going anywhere.',
+ how:'Three times today (tie it to doorways, or set reminders), stop for three slow breaths and say: \u201cthis is mine; the rest is weather.\u201d Then go back to what you were doing.',
+ notice:'Whether the citadel is easier to reach the third time.',
+ review:'When did I lose my footing today, and how quickly did I come back?'},
+{id:'amorfati',name:'Want what happens',src:'Epictetus, Enchiridion 8; Marcus Aurelius, Meditations 4.23',
+ idea:'Don\u2019t just tolerate what happens; wish for things to happen as they do, and put them to use. Later writers called this amor fati.',
+ how:'Choose one thing today you\u2019d rather hadn\u2019t happened, small or large. Ask: what can this be good for? What does it let me practise? Write the answer in a sentence.',
+ notice:'The shift from \u201cwhy me\u201d to \u201cwhat now.\u201d',
+ review:'What happened today that I could learn to want?'},
+{id:'morning',name:'Morning rehearsal',src:'Marcus Aurelius, Meditations 2.1',
+ idea:'Before the day begins, remind yourself who you\u2019ll meet and how you mean to treat them.',
+ how:'Say to yourself: today I\u2019ll meet people who are rushed, rude, careless or ungrateful. They act from not knowing better, and they\u2019re my kin all the same. They can\u2019t harm me and I won\u2019t be angry with them. Then name one person you\u2019ll actually see.',
+ notice:'The first irritating person, and whether the rehearsal held.',
+ review:'Who tested me today, and how did I respond?'},
+{id:'present',name:'Only this moment',src:'Marcus Aurelius, Meditations 2.14, 3.10',
+ idea:'You only ever live the present moment, and you only ever lose the present moment. The past is finished and the future hasn\u2019t come.',
+ how:'Pick one routine task today (washing up, the walk to the station, making coffee) and do it with full attention from start to finish. When your mind runs ahead or back, return it to your hands.',
+ notice:'How rarely your mind is where your hands are.',
+ review:'When was I fully present today?'},
+{id:'handles',name:'The other handle',src:'Epictetus, Enchiridion 43',
+ idea:'Everything has two handles: one you can carry it by, and one you can\u2019t. Pick the situation up by the handle that lets you act well.',
+ how:'Think of a friction with someone close. You\u2019ve been holding it by \u201cthey wronged me.\u201d Find the other handle: \u201cthey\u2019re my friend, my family; we\u2019ve been through things together.\u201d Decide one thing to do from that grip.',
+ notice:'Whether the same facts feel different from the other handle.',
+ review:'Which handle did I pick things up by today?'},
+{id:'plain',name:'Call things by their names',src:'Marcus Aurelius, Meditations 6.13',
+ idea:'Describe things plainly, stripped of the glamour or dread we add. A fine dinner is cooked fish and fermented grapes; a harsh email is words on a screen.',
+ how:'Take one thing you crave and one thing you dread today. Describe each to yourself in flat, physical terms, as a camera would. See what\u2019s left once the story is gone.',
+ notice:'Which loses more power: the craving or the dread.',
+ review:'What did I see more plainly today?'},
+{id:'delay',name:'Delay your anger',src:'Seneca, On Anger 2.29, 3.12',
+ idea:'The best remedy for anger is delay. The first surge passes if you don\u2019t feed it.',
+ how:'Decide now: today, when irritation flares, I won\u2019t speak or type for one minute, or until I\u2019ve walked away and back. Use the minute to breathe and look at the judgment underneath.',
+ notice:'What you would have said, and whether you\u2019re glad you didn\u2019t.',
+ review:'When did anger rise today, and what did waiting change?'},
+{id:'witness',name:'An imagined witness',src:'Seneca, Letters 11, 25',
+ idea:'Choose someone you admire and live as if they could see you. It keeps you honest when no one else is watching.',
+ how:'Pick today\u2019s witness: a teacher, a grandparent, a writer you admire, Seneca himself. Before one real choice today (what to say, what to eat, whether to scroll), ask: would I do this in front of them?',
+ notice:'The choice you changed.',
+ review:'Would my witness have been glad to see today?'},
+{id:'onething',name:'One thought to carry',src:'Seneca, Letters 2',
+ idea:'Don\u2019t skim many ideas; take one and digest it. Seneca closed his early letters with a single thought for the day.',
+ how:'From this morning\u2019s reading, pick one sentence. Keep it (select it and tap keep) and copy it into your pocket notebook. Bring it to mind three times today.',
+ notice:'Where the sentence meets a real moment in your day.',
+ review:'Where did today\u2019s sentence show up in my life?'},
+{id:'silence',name:'Speak less',src:'Epictetus, Enchiridion 33',
+ idea:'Let silence be the rule. Speak when it\u2019s needed, and briefly. Little talk about other people, and less about yourself.',
+ how:'In today\u2019s conversations, say less than you\u2019d like to. Skip the story about yourself, the opinion nobody asked for, the remark about someone absent. Listen instead.',
+ notice:'What you learn when you aren\u2019t talking.',
+ review:'What did I hold back today, and was it better unsaid?'},
+{id:'insult',name:'No one can insult you',src:'Epictetus, Enchiridion 20, 42',
+ idea:'An insult only lands if you agree with it. It\u2019s not the person who harms you, but your judgment that you\u2019ve been harmed.',
+ how:'If someone is rude or dismissive today, pause and ask: is what they said true? If so, it\u2019s information. If not, it\u2019s their mistake, not your injury. Respond, if at all, without heat.',
+ notice:'The urge to defend yourself, and what happens when you don\u2019t.',
+ review:'Did I let someone else\u2019s words decide my mood today?'},
+{id:'loan',name:'Everything is on loan',src:'Seneca, To Marcia 10; Epictetus, Enchiridion 11',
+ idea:'What you have (things, health, people) was lent, not given, and can be called back. Hold it with gratitude rather than a grip.',
+ how:'Look around your home and pick three things you\u2019d hate to lose. For each, say: \u201cthis is on loan.\u201d Then use one of them today with deliberate care.',
+ notice:'Whether gratitude or anxiety shows up first.',
+ review:'What did I hold too tightly today?'}
+];
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const p2=n=>String(n).padStart(2,'0');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dk=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());};
+const today=()=>dk(Date.now());
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return dk(d.getTime());};
+const dLabel=s=>{const d=parseD(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];};
+const hm=ms=>{const d=new Date(ms);return p2(d.getHours())+':'+p2(d.getMinutes());};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const SAFE=s=>String(s).replace(/<(?!\/?(?:i|b)>|br>)[^>]*>/g,'');
+const plainOf=s=>String(s).replace(/<br>/g,' ').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&#35;/g,'#').replace(/&amp;/g,'&');
+const wcount=s=>String(s).replace(/<[^>]+>/g,' ').replace(/^[>#]/,'').split(/\s+/).filter(Boolean).length;
+const mins=w=>Math.max(1,Math.round(w/WPM));
+const stamp=o=>{o.updatedAt=Math.max(Date.now(),(o.updatedAt||0)+1);return o;};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const sortKeys=o=>Array.isArray(o)?o.map(sortKeys):o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortKeys(o[k]),r),{}):o;
+const canon=o=>JSON.stringify(sortKeys(o));
+const ISO=/^\d{4}-\d\d-\d\d$/;
+const sunday=t=>{const d=parseD(t);return addDays(t,(7-d.getDay())%7);};
+const dayOfYear=t=>{const d=parseD(t);return Math.round((d-new Date(d.getFullYear(),0,1))/864e5)+1;};
+
+/* ---------- state ---------- */
+const MAPS=['works','days','kept','cards','books','pods'],ONE=['rot','prac','meta'];
+const blank=()=>({works:{},days:{},kept:{},cards:{},books:{},pods:{},
+  rot:{cur:null,pin:null,last:null,cycle:0,updatedAt:0},
+  prac:{order:[],i:0,hold:null,updatedAt:0},
+  meta:{target:1100,eve:'19:00',updatedAt:0}});
+function norm(o){
+  const b=blank();o=o&&typeof o==='object'?o:{};
+  for(const k of MAPS)if(o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))b[k]=o[k];
+  for(const k of ONE)if(o[k]&&typeof o[k]==='object')b[k]={...b[k],...o[k]};
+  return b;
+}
+let S;try{S=norm(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){S=blank();}
+let L;try{L=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){L={};}
+L.up=L.up||{};L.size=L.size||19;L.pe=L.pe||{};L.pp=L.pp||{};
+const lsave=()=>localStorage.setItem(LKEY,JSON.stringify(L));
+let D;try{D=JSON.parse(localStorage.getItem(DKEY)||'{}');}catch(e){D={};}
+const dsave=()=>localStorage.setItem(DKEY,JSON.stringify(D));
+let syncT=null;
+function save(){localStorage.setItem(KEY,JSON.stringify(S));if(D.refresh){clearTimeout(syncT);syncT=setTimeout(()=>sync(),1500);}}
+const newer=(x,y)=>!x?y:!y?x:((y.updatedAt||0)>(x.updatedAt||0)?y:x);
+const mergeMap=(a,b)=>{const o={};for(const k of new Set([...Object.keys(a||{}),...Object.keys(b||{})]))o[k]=newer((a||{})[k],(b||{})[k]);return o;};
+const merge=(a,b)=>{const o={};for(const k of MAPS)o[k]=mergeMap(a[k],b[k]);for(const k of ONE)o[k]=newer(a[k],b[k]);return o;};
+
+function applyLook(){
+  document.documentElement.dataset.theme=L.theme==='light'?'light':'dark';
+  document.documentElement.style.setProperty('--rs',L.size+'px');
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=L.theme==='light'?'#f6f3ec':'#0c0c0c';
+}
+
+/* ---------- indexeddb (imported books) ---------- */
+let dbp=null;
+function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('stoa',1);r.onupgradeneeded=()=>r.result.createObjectStore('books',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));}
+async function tx(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('books',mode),r=fn(t.objectStore('books'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});}
+const idbGet=id=>tx('readonly',s=>s.get(id));
+const idbPut=b=>tx('readwrite',s=>s.put(b));
+const idbDel=id=>tx('readwrite',s=>s.delete(id));
+const idbKeys=()=>tx('readonly',s=>s.getAllKeys());
+const idbAll=()=>tx('readonly',s=>s.getAll());
+
+/* ---------- library ---------- */
+let BUILTIN=[],localBooks=new Set();
+const cache=new Map(),loading=new Map();
+function allWorks(){
+  const b=BUILTIN.map(x=>({...x,builtin:true,local:true}));
+  const m=Object.values(S.books).filter(x=>x&&!x.deleted).map(x=>({id:x.id,title:x.title||'untitled',author:x.author||'unknown',tr:x.tr||'',src:'imported',words:x.words||0,sections:x.sections||0,builtin:false,local:localBooks.has(x.id)}));
+  return b.concat(m);
+}
+const wmeta=id=>allWorks().find(w=>w.id===id);
+const WDEF={mode:'pool',pos:[0,0],ppos:[0,0],done:false,byDate:false,updatedAt:0};
+const W=id=>({...WDEF,...(S.works[id]||{})});
+const setW=(id,patch)=>{S.works[id]=stamp({...W(id),...patch});};
+function prep(w){w.sw=w.sections.map(s=>s.p.map(wcount));if(w.sections[0])w.sections[0].u=1;return w;}
+function getWork(id){
+  if(cache.has(id))return Promise.resolve(cache.get(id));
+  if(loading.has(id))return loading.get(id);
+  const p=(async()=>{
+    let w;
+    if(BUILTIN.some(x=>x.id===id)){const r=await fetch('texts/'+id+'.json');if(!r.ok)throw new Error('text missing');w=await r.json();}
+    else{w=await idbGet(id);if(!w)throw new Error('not on this device yet');w=clone(w);}
+    prep(w);cache.set(id,w);return w;
+  })();
+  loading.set(id,p);p.catch(()=>{}).finally(()=>loading.delete(id));
+  return p;
+}
+function need(id){if(cache.has(id))return cache.get(id);getWork(id).then(()=>softRender(),()=>{});return null;}
+
+/* ---------- reading engine ---------- */
+const before=(s,p,es,ep)=>s<es||(s===es&&p<ep);
+function* iter(w,r){
+  let[s,p,es,ep]=r;
+  while(s<w.sections.length&&before(s,p,es,ep)){
+    if(p<w.sections[s].p.length){yield{s,p};p++;}else{s++;p=0;}
+  }
+}
+const wordsIn=(w,r)=>{let n=0;for(const x of iter(w,r))n+=w.sw[x.s][x.p];return n;};
+const nextU=(w,s)=>{let j=s+1;while(j<w.sections.length&&!w.sections[j].u)j++;return j;};
+function unitFrom(w,pos,T){
+  const n=w.sections.length;let[s,p]=pos;
+  if(s<n&&p>=w.sections[s].p.length){s++;p=0;}
+  if(s>=n)return null;
+  let e=nextU(w,s),words=wordsIn(w,[s,p,e,0]);
+  // natural sizes: only very short pieces (an aphorism, a one-line fragment) are joined with what follows
+  if(p===0)while(e<n&&words<MIN_W){const e2=nextU(w,e),w2=wordsIn(w,[e,0,e2,0]);if(words+w2>Math.max(450,T*0.6))break;words+=w2;e=e2;}
+  // very long units (a whole book of the Tusculans) are taken in parts so one work never fills weeks;
+  // the rest stays as this work's next starting point
+  if(words>MAX_DAYS*T*1.15){
+    let acc=0,cut=null,best=null;
+    for(const x of iter(w,[s,p,e,0])){
+      if(acc>=MAX_DAYS*T*0.85&&(x.s!==s||x.p>p)){if(x.p===0||w.sections[x.s].p[x.p][0]==='#'){cut=[x.s,0];break;}if(!best)best=[x.s,x.p];if(acc>=MAX_DAYS*T){cut=best;break;}}
+      acc+=w.sw[x.s][x.p];
+    }
+    if(cut)return{r:[s,p,cut[0],cut[1]],words:acc};
+  }
+  return{r:[s,p,e,0],words};
+}
+function chunksOf(w,r,T){
+  const list=[...iter(w,r)].map(x=>({...x,n:w.sw[x.s][x.p]}));
+  if(!list.length)return[];
+  const total=list.reduce((a,x)=>a+x.n,0),N=list.length;
+  let k=Math.min(N,total<=1.3*T?1:Math.max(1,Math.round(total/T)));while(k<N&&total/k>1.3*T)k++;const per=total/k;
+  // split into k pieces of near-equal length at paragraph breaks, preferring section breaks
+  const pre=[0];for(const x of list)pre.push(pre[pre.length-1]+x.n);
+  const brk=i=>i>0&&(list[i].p===0||w.sections[list[i].s].p[list[i].p][0]==='#');   // a new section or a subheading
+  const bonus=(0.2*per)**2,cost=(i,j)=>(pre[j]-pre[i]-per)**2-(brk(i)?bonus:0);
+  let dp=new Array(N+1).fill(Infinity);dp[0]=0;const from=[];
+  for(let c=1;c<=k;c++){
+    const nd=new Array(N+1).fill(Infinity),fr=new Array(N+1).fill(-1);
+    for(let j=c;j<=N-(k-c);j++)for(let i=c-1;i<j;i++){if(dp[i]===Infinity)continue;const v=dp[i]+cost(i,j);if(v<nd[j]){nd[j]=v;fr[j]=i;}}
+    dp=nd;from.push(fr);
+  }
+  const b=[N];for(let c=k-1;c>=0;c--)b.unshift(from[c][b[0]]);
+  return b.slice(0,-1).map((st,i)=>{const a=list[st],e=list[b[i+1]];return[a.s,a.p,e?e.s:r[2],e?e.p:r[3]];});
+}
+function labelFor(w,r){
+  const n=w.sections.length,s=r[0],last=r[3]>0?r[2]:r[2]-1;
+  const A=w.sections[s].t||'',B=(w.sections[Math.min(last,n-1)]||{}).t||'';
+  if(s===last||!B)return A;
+  if(s===0&&last>=n-1&&r[1]===0)return'';
+  const a=A.split(' \u00B7 '),b=B.split(' \u00B7 ');let k=0;
+  while(k<a.length-1&&k<b.length-1&&a[k]===b[k])k++;
+  if(w.sections[s].u&&nextU(w,s)===last+1&&r[1]===0)return a.slice(0,k).join(' \u00B7 ');
+  return[...a.slice(0,k),a.slice(k).join(' \u00B7 ')+' \u2013 '+b.slice(k).join(' \u00B7 ')].join(' \u00B7 ');
+}
+async function pickNext(){
+  const R=S.rot,T=S.meta.target||1100;
+  for(let guard=0;guard<60;guard++){
+    const pool=allWorks().filter(w=>w.local&&W(w.id).mode==='pool');
+    if(!pool.length){R.cur=null;stamp(R);return;}
+    let open=pool.filter(w=>!W(w.id).done);
+    if(!open.length){for(const w of pool)setW(w.id,{pos:[0,0],done:false});R.cycle=(R.cycle||0)+1;open=pool;}
+    let w=R.pin&&open.find(x=>x.id===R.pin);
+    if(!w){
+      const authors=[...new Set(open.map(x=>x.author))];
+      const recent=R.recent||(R.last?[R.last]:[]);
+      let as=authors.filter(a=>!recent.slice(0,2).includes(a));if(!as.length)as=authors.filter(a=>a!==recent[0]);if(!as.length)as=authors;
+      const a=pick(as);w=pick(open.filter(x=>x.author===a));
+    }
+    let work;try{work=await getWork(w.id);}catch(e){setW(w.id,{done:true});continue;}
+    const u=unitFrom(work,W(w.id).pos,T),ch=u?chunksOf(work,u.r,T):[];
+    if(!u||!ch.length){setW(w.id,{done:true});if(R.pin===w.id)R.pin=null;continue;}
+    R.cur={w:w.id,chunks:ch,i:0,label:labelFor(work,u.r)};
+    R.pin=null;R.last=w.author;R.recent=[w.author,...(R.recent||[]).filter(a=>a!==w.author)].slice(0,3);stamp(R);return;
+  }
+}
+function setAside(){        // stop the current unit; its unread part becomes the next starting point
+  const c=S.rot.cur;if(!c)return;
+  const ch=c.chunks[Math.min(c.i,c.chunks.length-1)];
+  setW(c.w,{pos:[ch[0],ch[1]],done:false});
+  S.rot.cur=null;stamp(S.rot);
+}
+function passageRange(w,id,t){
+  const st=W(id),n=w.sections.length;if(!n)return null;
+  if(st.byDate){const s=(dayOfYear(t)-1)%n;return[s,0,s+1,0];}
+  let[s,p]=st.ppos||[0,0];
+  if(s<n&&p>=w.sections[s].p.length){s++;p=0;}
+  if(s>=n){s=0;p=0;}
+  const sw=w.sw[s],rest=sw.slice(p).reduce((a,x)=>a+x,0);
+  if(rest<=600)return[s,p,s+1,0];
+  let acc=0,q=p;while(q<sw.length&&acc<250){acc+=sw[q];q++;}
+  return q>=sw.length?[s,p,s+1,0]:[s,p,s,q];
+}
+
+/* ---------- practices ---------- */
+function cardList(){
+  const out=[];
+  for(const c of CARDS){const o=S.cards[c.id];if(o&&o.deleted)continue;out.push({...c,...(o||{}),id:c.id,builtin:true});}
+  for(const o of Object.values(S.cards))if(o&&o.custom&&!o.deleted)out.push({...o});
+  return out;
+}
+const cardBy=id=>cardList().find(c=>c.id===id);
+function nextPractice(t,ignoreHold,avoid){
+  const P=S.prac,ids=cardList().filter(c=>!c.off).map(c=>c.id);if(!ids.length)return null;
+  if(!ignoreHold&&P.hold&&P.hold.until>=t&&ids.includes(P.hold.id))return P.hold.id;
+  let order=(P.order||[]).filter(id=>ids.includes(id));
+  for(const id of shuffle(ids))if(!order.includes(id))order.push(id);
+  let i=P.i||0;
+  for(let k=0;k<2;k++){
+    if(i>=order.length){order=shuffle(ids);i=0;}
+    if(order[i]===avoid&&ids.length>1){i++;continue;}
+    break;
+  }
+  if(i>=order.length){order=shuffle(ids);i=0;}
+  const id=order[i];P.order=order;P.i=i+1;stamp(P);return id;
+}
+
+/* ---------- today ---------- */
+let ensuring=null;
+function ensureToday(){if(!ensuring)ensuring=_ensure().finally(()=>{ensuring=null;});return ensuring;}
+async function _ensure(){
+  const t=today(),old=S.days[t],d=old?clone(old):{};let ch=false;
+  if(!d.done&&!d.reading&&BUILTIN.length+localBooks.size>0){
+    const c0=S.rot.cur;
+    if(!c0||!wmeta(c0.w)||!wmeta(c0.w).local||W(c0.w).mode!=='pool'||c0.i>=c0.chunks.length){if(c0)setAside();await pickNext();}
+    const c=S.rot.cur;
+    d.reading=c?{w:c.w,r:c.chunks[c.i],n:c.i+1,of:c.chunks.length,label:c.label}:null;ch=true;
+  }
+  if(!d.done){
+    d.passages=d.passages||{};
+    for(const w of allWorks())if(w.local&&W(w.id).mode==='passage'&&!d.passages[w.id]){
+      try{const work=await getWork(w.id);const r=passageRange(work,w.id,t);if(r){d.passages[w.id]=r;ch=true;}}catch(e){}
+    }
+  }
+  if(!d.practice){const id=nextPractice(t);if(id){d.practice=id;ch=true;}}
+  if(ch||!old){S.days[t]=stamp(d);save();}
+}
+function markDone(){
+  const t=today(),d=clone(S.days[t]||{});if(d.done)return;
+  const snapW={};
+  const r=d.reading,c=S.rot.cur;
+  const keys=[...(r?[r.w]:[]),...Object.keys(d.passages||{})];
+  for(const k of keys)snapW[k]=S.works[k]?clone(S.works[k]):null;
+  const undo={rot:clone(S.rot),works:snapW};
+  if(r&&c&&c.w===r.w&&JSON.stringify(c.chunks[c.i])===JSON.stringify(r.r)){
+    c.i++;
+    if(c.i>=c.chunks.length){
+      const last=c.chunks[c.chunks.length-1],m=wmeta(c.w),n=m?m.sections:0;
+      setW(c.w,{pos:[last[2],last[3]],done:n>0&&last[2]>=n});S.rot.cur=null;
+    }
+    stamp(S.rot);
+  }
+  for(const[id,pr]of Object.entries(d.passages||{}))if(W(id).mode==='passage'&&!W(id).byDate)setW(id,{ppos:[pr[2],pr[3]]});
+  d.done=true;d.undo=undo;d.undoAt=S.rot.updatedAt;
+  S.days[t]=stamp(d);save();
+}
+function undoDone(){
+  const t=today(),d=clone(S.days[t]||{});if(!d.done)return;
+  if(d.undo&&d.undoAt===S.rot.updatedAt){
+    S.rot={...d.undo.rot};stamp(S.rot);
+    for(const[k,v]of Object.entries(d.undo.works||{})){S.works[k]=v?stamp({...v}):stamp({...WDEF});}
+  }
+  d.done=false;delete d.undo;delete d.undoAt;
+  S.days[t]=stamp(d);save();
+}
+function streak(){
+  const t=today();let d=S.days[t]&&S.days[t].done?t:addDays(t,-1),n=0;
+  while(S.days[d]&&S.days[d].done){n++;d=addDays(d,-1);}
+  return n;
+}
+const eveDue=()=>{const[h,m]=(S.meta.eve||'19:00').split(':').map(Number),n=new Date();return n.getHours()*60+n.getMinutes()>=h*60+m;};
+
+/* ---------- render ---------- */
+const app=$('#app'),sheet=$('#sheet');
+let view='today',eveOpen=null,readOpen=false,calM=null;
+function top(){
+  const t=today();
+  return `<div class="brand"><span><b>stoa</b>: a daily practice</span><button class="theme" data-act="theme" aria-label="toggle light mode">${L.theme==='light'?'\u263E dark':'\u2600 light'}</button></div>
+<div class="top"><span>${dLabel(t)}</span><span class="nav">${['today','library','kept','days','more'].map(v=>`<button data-act="view" data-v="${v}" class="${view===v?'on':''}">${v}</button>`).join('')}</span></div>`;
+}
+function textHtml(w,id,r){
+  const last=r[3]>0?r[2]:r[2]-1,spans=r[0]!==last;let h='';
+  for(const x of iter(w,r)){
+    if(spans&&x.p===0){const t=(w.sections[x.s].t||'').split(' \u00B7 ').pop();if(t)h+=`<h4 class="sh">${esc(t)}</h4>`;}
+    const raw=w.sections[x.s].p[x.p],a=`data-s="${x.s}" data-p="${x.p}"`;
+    if(raw[0]==='>')h+=`<blockquote ${a}>${SAFE(raw.slice(1))}</blockquote>`;
+    else if(raw[0]==='#')h+=`<h5 ${a}>${SAFE(raw.slice(1))}</h5>`;
+    else h+=`<p ${a}>${SAFE(raw)}</p>`;
+  }
+  return `<div class="text" data-w="${esc(id)}">${h}</div>`;
+}
+const byline=m=>esc(m.author)+(m.tr?' \u00B7 tr. '+esc(m.tr):'');
+function render(){
+  applyLook();
+  const f={today:vToday,library:vLibrary,kept:vKept,days:vDays,more:vMore}[view]||vToday;
+  app.innerHTML=top()+f();
+  paintSync();
+}
+let selActive=false;
+function softRender(){if(sheet.hidden&&!selActive)render();}
+
+function vToday(){
+  const t=today(),d=S.days[t];
+  if(!d||(!d.practice&&cardList().some(c=>!c.off))||(!d.done&&!d.reading&&BUILTIN.length)){
+    ensureToday().then(()=>softRender());
+    if(!d)return '<p class="dim">\u2026</p>';
+  }
+  let h='',est=c0=>c0;
+  {let m=0,ok=true;const add=(id,r)=>{const w=cache.get(id);if(w)m+=wordsIn(w,r);else ok=false;};
+   if(d.reading)add(d.reading.w,d.reading.r);for(const[id,r]of Object.entries(d.passages||{}))if(W(id).mode==='passage')add(id,r);
+   if(ok&&!d.done)h+=`<p class="dim small" style="margin:-14px 0 22px">about ${mins(m)+(d.practice?PRACTICE_MIN:0)} minutes today</p>`;}
+  // passages
+  for(const[id,r]of Object.entries(d.passages||{})){
+    const m=wmeta(id);if(!m||W(id).mode!=='passage')continue;
+    const w=m.local?need(id):null;
+    h+=`<section class="blk"><div class="lbl">passage<span>${esc(m.title)}</span></div>`;
+    if(!w)h+=`<p class="dim small">${m.local?'loading\u2026':'this book hasn\u2019t reached this device yet.'}</p>`;
+    else{const lb=labelFor(w,r);h+=`<div class="pas">${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}</div>${textHtml(w,id,r)}</div>`;}
+    h+='</section>';
+  }
+  // reading
+  h+='<section class="blk">';
+  const rd=d.reading;
+  if(!rd){
+    h+=`<div class="lbl">read</div><p class="dim">${BUILTIN.length||localBooks.size?'nothing is in rotation. turn some works on in <button class="link" data-act="view" data-v="library">library</button>.':'the library is still loading. open stoa once while online.'}</p>`;
+  }else{
+    const m=wmeta(rd.w),w=m&&m.local?need(rd.w):null;
+    const est=w?' \u00B7 ~'+mins(wordsIn(w,rd.r))+' min':'';
+    h+=`<div class="lbl">read<span>${rd.of>1?'day '+rd.n+' of '+rd.of:'one sitting'}${est}</span></div>`;
+    if(!m)h+='<p class="dim">that book is no longer in your library.</p>';
+    else{
+      h+=`<h1 class="wt">${esc(m.title)}</h1>${rd.label?`<div class="wsub">${esc(rd.label)}</div>`:''}<div class="by">${byline(m)}</div>`;
+      if(!w)h+=`<p class="dim small">${m.local?'loading\u2026':'this book hasn\u2019t reached this device yet. it will after the next dropbox sync.'}</p>`;
+      else if(d.done&&!readOpen)h+=`<button class="link" data-act="reopen">show today\u2019s reading again</button>`;
+      else h+=textHtml(w,rd.w,rd.r);
+    }
+  }
+  h+=`<div class="row"><button class="link" data-act="another">read another</button></div></section>`;
+  // practice
+  const c=d.practice&&cardBy(d.practice);
+  h+='<section class="blk">';
+  if(!c)h+='<div class="lbl">practice</div><p class="dim">no practices are switched on. see more \u2192 practices.</p>';
+  else{
+    const P=S.prac,held=P.hold&&P.hold.id===c.id&&P.hold.until>=t;
+    h+=`<div class="lbl">practice<span>${held?'held until '+dLabel(P.hold.until):''}</span></div>
+<h2 class="pn">${esc(c.name)}</h2><div class="by">${esc(c.src||'')}</div>
+<p class="pt">${esc(c.idea||'')}</p>
+${c.how?`<div class="ph">today</div><p class="pt">${esc(c.how)}</p>`:''}
+${c.notice?`<div class="ph">notice</div><p class="pt">${esc(c.notice)}</p>`:''}
+<div class="row">${d.done?'':'<button class="link" data-act="swap">swap</button>'}${held?'<button class="link" data-act="release">release hold</button>':'<button class="link" data-act="hold">hold for the week</button>'}</div>`;
+  }
+  h+='</section>';
+  // done
+  h+=`<button class="donebtn${d.done?' on':''}" data-act="done">${d.done?'[\u2713] done for today':'[ ] done for today'}</button>${d.done?'<button class="link undo" data-act="undodone">undo</button>':''}`;
+  // evening
+  const open=eveOpen===null?eveDue():eveOpen;
+  h+=`<section class="blk" style="margin-top:22px"><button class="lbl" data-act="eve">evening review<span>${d.eve?'<span class="ok">done</span> ':''}${open?'\u2212':'+'}</span></button>`;
+  if(open){
+    h+=`<ol class="prompts">${EVE.map(q=>`<li>${q}</li>`).join('')}</ol>
+${c&&c.review?`<div class="ph">with today\u2019s practice</div><p class="pt">${esc(c.review)}</p>`:''}
+<p class="dim small">answer these in your journal. after Seneca, On Anger 3.36.</p>
+<button class="donebtn sm${d.eve?' on':''}" data-act="evedone">${d.eve?'[\u2713] evening review done':'[ ] evening review done'}</button>`;
+  }
+  h+='</section>';
+  h+=listenHtml();
+  const s=streak();
+  h+=`<div class="foot"><button class="link" data-act="obsidian">copy for obsidian</button><span>${s?s+'-day streak':''}</span></div><div class="foot">${syncBtn()}</div>`;
+  return h;
+}
+function syncBtn(){return D.refresh?'<button class="link syncline" data-act="sync"></button>':'';}
+
+function vLibrary(){
+  const ws=allWorks(),c=S.rot.cur;let h='';
+  h+=`<div class="sec" style="padding-top:0">`;
+  if(c&&wmeta(c.w)){const m=wmeta(c.w);h+=`<div class="dim small">reading now \u00B7 part ${Math.min(c.i+1,c.chunks.length)} of ${c.chunks.length}</div><div style="padding:6px 0 0"><span class="wt" style="font-size:17px">${esc(m.title)}</span>${c.label?`<br><span class="dim small">${esc(c.label)}</span>`:''}</div><button class="link" data-act="aside">set it aside</button>`;}
+  else h+='<div class="dim small">nothing in progress. the next reading is picked at random.</div>';
+  if(S.rot.pin&&wmeta(S.rot.pin))h+=`<div class="small" style="margin-top:10px">up next: ${esc(wmeta(S.rot.pin).title)} <button class="link" data-act="unpin">\u00B7 clear</button></div>`;
+  h+=`<div class="btns" style="margin-top:14px"><button data-act="import">+ import epub</button></div></div>`;
+  const authors=[...new Set(ws.map(w=>w.author))];
+  for(const a of authors){
+    h+=`<div class="sh2">${esc(a)}</div>`;
+    for(const w of ws.filter(x=>x.author===a)){
+      const st=W(w.id),mode=st.mode;
+      let m=mode==='off'?'off':mode==='passage'?'daily passage':st.done?'finished':(c&&c.w===w.id)?'reading':(st.pos[0]>0||st.pos[1]>0)?Math.round(100*st.pos[0]/Math.max(1,w.sections))+'%':'';
+      if(!w.local)m='not synced yet';
+      if(S.rot.pin===w.id)m='up next';
+      h+=`<button class="wrow${mode==='off'?' off':''}" data-act="work" data-id="${esc(w.id)}"><span><span class="t">${esc(w.title)}</span><br><span class="dim small">${w.tr?'tr. '+esc(w.tr)+' \u00B7 ':''}${Math.round(w.words/1000)}k words${w.builtin?'':' \u00B7 yours'}</span></span><span class="m">${m}</span></button>`;
+    }
+  }
+  h+=`<p class="dim small" style="margin-top:20px">each day\u2019s reading comes from works <i>in rotation</i>. long works are read through over several days; then the next is picked at random, never the same author twice in a row. a <i>daily passage</i> work adds one short passage every day.</p>`;
+  return h;
+}
+
+function keptList(){return Object.values(S.kept).filter(k=>k&&!k.deleted).sort((a,b)=>(b.at||0)-(a.at||0));}
+const keptMd=k=>'> '+k.text.trim().split(/\n+/).join('\n> ')+'\n> \u2014 '+k.au+', *'+k.wt+'*'+(k.sec?', '+k.sec:'')+(k.tr?' (tr. '+k.tr+')':'');
+function vKept(){
+  const ks=keptList();
+  if(!ks.length)return '<p class="dim">nothing kept yet.</p><p class="dim small">select any words in a reading and tap <i>keep this passage</i>. kept passages collect here and export as markdown for your commonplace book.</p>';
+  return `<div class="btns" style="margin:0 0 10px"><button data-act="keptexport">export .md</button><button data-act="keptcopy">copy all</button></div>`+ks.map(k=>`<div class="kept"><p class="q">${esc(k.text)}</p><div class="r">${esc(k.au)}, <i>${esc(k.wt)}</i>${k.sec?', '+esc(k.sec):''} \u00B7 ${dLabel(k.date)}</div><div class="row" style="margin-top:6px"><button class="link" data-act="keptone" data-id="${k.id}">copy</button><button class="link" data-act="keptdel" data-id="${k.id}">delete</button></div></div>`).join('');
+}
+
+function vDays(){
+  const t=today(),[ty,tm]=t.split('-').map(Number);
+  if(!calM)calM=[ty,tm];
+  const[y,m]=calM,first=new Date(y,m-1,1),off=(first.getDay()+6)%7,nd=new Date(y,m,0).getDate();
+  let cells=['mon','tue','wed','thu','fri','sat','sun'].map(x=>`<div class="wd">${x}</div>`).join('');
+  for(let i=0;i<off;i++)cells+='<div class="cell blank"></div>';
+  for(let day=1;day<=nd;day++){
+    const ds=y+'-'+p2(m)+'-'+p2(day),dd=S.days[ds],fut=ds>t;
+    cells+=`<button class="cell${ds===t?' today':''}${dd&&dd.done?' done':''}" data-act="dayopen" data-d="${ds}"${fut?' disabled':''}><span>${day}</span><i>${dd&&dd.done?'\u2713':''}${dd&&dd.eve?'\u00B7':''}</i></button>`;
+  }
+  const atMax=y===ty&&m===tm;
+  const all=Object.entries(S.days).filter(([k,v])=>v&&v.done);
+  const mon=all.filter(([k])=>k.startsWith(y+'-'+p2(m))).length;
+  let best=0,run=0,prev=null;for(const[k]of all.sort()){run=prev&&addDays(prev,1)===k?run+1:1;best=Math.max(best,run);prev=k;}
+  return `<div class="calhead"><button class="mv" data-act="calprev" aria-label="previous month">\u2039</button><button class="calttl" data-act="calnow">${MON[m-1]} ${y}</button><button class="mv" data-act="calnext"${atMax?' disabled':''} aria-label="next month">\u203A</button></div><div class="cal">${cells}</div>
+<div class="stat"><span><b>${streak()}</b>streak</span><span><b>${mon}</b>this month</span><span><b>${best}</b>best run</span><span><b>${all.length}</b>all time</span></div>
+<p class="dim small" style="margin-top:18px">\u2713 practice done \u00B7 \u00B7 evening review. tap a day for details.</p>`;
+}
+
+function vMore(){
+  const T=S.meta.target||1100;
+  const lens=LENGTHS.map(([w,l])=>`<button class="opt${w===T?' on':''}" data-act="len" data-w="${w}">${l}</button>`).join('');
+  const dbx=D.refresh
+    ?`<div>dropbox connected <span class="dim">${esc(D.dir||'/stoa')}</span></div><div class="btns" style="margin-top:12px"><button data-act="sync">sync now</button><button class="danger" data-act="disc">disconnect</button></div><div class="dim small syncline" style="margin-top:12px"></div>`
+    :`<div class="dim">not synced. data lives on this device only.</div><div class="btns" style="margin-top:12px"><button data-act="connect">connect dropbox</button></div>`;
+  const on=cardList().filter(c=>!c.off).length,all=cardList().length;
+  return `<div class="sec" style="padding-top:0"><div>longest daily reading</div><p class="dim small" style="margin:4px 0 10px">short pieces (an entry, a chapter, a letter) are read whole. longer works are split into days of about this length. applies from the next new reading.</p><div class="opts">${lens}</div></div>
+<div class="sec"><div>text size</div><div class="opts" style="margin-top:10px"><button class="opt" data-act="size" data-d="-1">A\u2212</button><button class="opt on" data-act="size" data-d="0">${L.size}</button><button class="opt" data-act="size" data-d="1">A+</button></div><p class="dim small" style="margin:8px 0 0">this device only.</p></div>
+<div class="sec"><div>appearance</div><div class="opts" style="margin-top:10px"><button class="opt${L.theme!=='light'?' on':''}" data-act="settheme" data-t="dark">dark</button><button class="opt${L.theme==='light'?' on':''}" data-act="settheme" data-t="light">light</button></div></div>
+<div class="sec"><div>evening review opens at</div><input type="time" id="evetime" value="${esc(S.meta.eve||'19:00')}" style="margin-top:10px;max-width:160px"></div>
+<div class="sec"><div>practices</div><p class="dim small" style="margin:4px 0 10px">${on} of ${all} in the daily rotation.</p><button data-act="practices">edit practices</button></div>
+<div class="sec"><div>podcasts</div><p class="dim small" style="margin:4px 0 10px">${podList().length?podList().map(p=>esc(p.name)).join(' \u00B7 '):'none yet. add a show and its latest episodes appear on the today page.'}</p><button data-act="pods">edit podcasts</button></div>
+<div class="sec"><div>sync</div><div style="margin-top:8px">${dbx}</div></div>
+<div class="sec"><div>backup</div><p class="dim small" style="margin:6px 0 0">one json file with everything: progress, kept passages, practices and your imported books.</p><div class="btns" style="margin-top:12px"><button data-act="exportjson">export backup</button><button data-act="restore">restore backup</button></div></div>
+<div class="sec"><div>texts</div><p class="dim small" style="margin:6px 0 0">the built-in library is public domain, from <a href="https://standardebooks.org" style="color:inherit">Standard Ebooks</a> editions. your imported books stay on your devices and in your own dropbox, never in the app\u2019s repo.</p></div>`;
+}
+
+/* ---------- sheets ---------- */
+function openSheet(h){sheet.innerHTML=`<div class="in">${h}</div>`;sheet.hidden=false;sheet.scrollTop=0;}
+function closeSheet(){sheet.hidden=true;sheet.innerHTML='';render();}
+const sheetErr=m=>{const e=sheet.querySelector('.err');if(e)e.textContent=m;};
+let ft=null;
+function flash(t,ok,bad){const m=$('#msg');m.textContent=t;m.classList.toggle('ok',!!ok);m.classList.toggle('bad',!!bad);m.classList.add('show');clearTimeout(ft);ft=setTimeout(()=>m.classList.remove('show'),3500);}
+function confirmSheet(msg,yesAct,attrs,yesLabel){openSheet(`<h2>are you sure?</h2><p>${msg}</p><div class="btns"><button class="danger" data-act="${yesAct}" ${attrs||''}>${yesLabel}</button><button data-act="close">cancel</button></div>`);}
+
+async function anotherSheet(){
+  const pool=allWorks().filter(w=>w.local&&W(w.id).mode!=='off');
+  if(!pool.length)return flash('nothing in the library is switched on');
+  const m=pick(pool);let w;try{w=await getWork(m.id);}catch(e){return flash('couldn\u2019t open that text',0,1);}
+  const T=S.meta.target||1100,starts=w.sections.map((s,i)=>s.u?i:-1).filter(i=>i>=0);
+  const u=unitFrom(w,[pick(starts),0],T);if(!u)return;
+  const ch=chunksOf(w,u.r,T),r=ch[0],lb=labelFor(w,u.r);
+  openSheet(`<div class="lbl">read another<span>${ch.length>1?'part 1 of '+ch.length+' \u00B7 ':''}~${mins(wordsIn(w,r))} min</span></div>
+<h1 class="wt">${esc(m.title)}</h1>${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}</div>${textHtml(w,m.id,r)}
+<div class="btns"><button data-act="another">another</button><button data-act="close">close</button></div><p class="dim small" style="margin-top:18px">extra reading doesn\u2019t change your daily rotation.</p>`);
+}
+
+async function workSheet(id){
+  const m=wmeta(id);if(!m)return;
+  const st=W(id),c=S.rot.cur;let w=null;
+  if(m.local){try{w=await getWork(id);}catch(e){}}
+  const T=S.meta.target||1100,days=Math.max(1,Math.round(m.words/T));
+  let prog='not started';
+  if(st.done)prog='finished';
+  else if(c&&c.w===id)prog='reading now: '+(c.label||m.title)+', part '+Math.min(c.i+1,c.chunks.length)+' of '+c.chunks.length;
+  else if(w&&(st.pos[0]>0||st.pos[1]>0)&&st.pos[0]<w.sections.length)prog='next up in this work: '+(w.sections[st.pos[0]].t||'section '+(st.pos[0]+1));
+  const opt=(v,l)=>`<button class="opt${st.mode===v?' on':''}" data-act="wmode" data-id="${esc(id)}" data-m="${v}">${l}</button>`;
+  const secs=w?w.sections.map((s,i)=>`<option value="${i}">${esc(s.t||'section '+(i+1))}</option>`).join(''):'';
+  const t=today(),dn=S.days[t]&&S.days[t].done;
+  openSheet(`<h2>${esc(m.title)}</h2>
+<p class="dim small">${byline(m)}<br>${Math.round(m.words/1000)}k words \u00B7 about ${days} day${days===1?'':'s'} of reading at your length${m.builtin?'<br>'+esc(m.src||''):''}</p>
+<label>how it\u2019s used</label><div class="opts">${opt('pool','in rotation')}${opt('passage','daily passage')}${opt('off','off')}</div>
+${st.mode==='passage'&&w&&w.sections.length>=300?`<p style="margin-top:12px"><button class="link" data-act="bydate" data-id="${esc(id)}">${st.byDate?'[x]':'[ ]'} follow the calendar (one section per day of the year)</button></p>`:''}
+<p class="small" style="margin-top:18px">${esc(prog)}</p>
+${m.local&&st.mode!=='off'?`<div class="btns" style="margin-top:12px">${st.mode==='pool'?`<button data-act="pin" data-id="${esc(id)}">read this next</button>${dn?'':`<button data-act="startnow" data-id="${esc(id)}">start it today</button>`}`:''}<button data-act="wreset" data-id="${esc(id)}">back to the beginning</button></div>`:''}
+${w?`<label for="w-from">start from</label><select id="w-from">${secs}</select><div class="btns" style="margin-top:10px"><button data-act="wfrom" data-id="${esc(id)}">${st.mode==='passage'?'continue passages from here':'read from here next'}</button></div>`:''}
+${m.builtin?'':`<label for="b-title">title</label><input id="b-title" value="${esc(m.title)}"><label for="b-author">author</label><input id="b-author" value="${esc(m.author)}"><label for="b-tr">translator (optional)</label><input id="b-tr" value="${esc(m.tr)}"><div class="btns" style="margin-top:12px"><button class="go" data-act="bsave" data-id="${esc(id)}">save details</button><button class="danger" data-act="bdel" data-id="${esc(id)}">remove book</button></div>`}
+<div class="err"></div><div class="btns"><button data-act="close">close</button></div>`);
+  if(w&&st.pos[0]<w.sections.length){const sel=$('#w-from');if(sel)sel.value=String(st.mode==='passage'?Math.min((st.ppos||[0])[0],w.sections.length-1):st.pos[0]);}
+}
+
+function daySheet(ds){
+  const d=S.days[ds]||{},t=today();
+  const rd=d.reading,m=rd&&wmeta(rd.w),c=d.practice&&cardBy(d.practice);
+  const ks=keptList().filter(k=>k.date===ds);
+  openSheet(`<h2>${dLabel(ds)}${ds===t?' (today)':''}</h2>
+<p>${rd&&m?`read: <i>${esc(m.title)}</i>${rd.label?', '+esc(rd.label):''}${rd.of>1?' (day '+rd.n+' of '+rd.of+')':''}`:'<span class="dim">no reading recorded</span>'}</p>
+<p>${c?'practice: '+esc(c.name):'<span class="dim">no practice recorded</span>'}</p>
+<p>${d.done?'<span class="ok">done</span>':'<span class="dim">not done</span>'}${d.eve?' \u00B7 evening review done':''}</p>
+${ks.length?'<div class="sh2">kept</div>'+ks.map(k=>`<div class="kept"><p class="q">${esc(k.text)}</p><div class="r">${esc(k.au)}, <i>${esc(k.wt)}</i></div></div>`).join(''):''}
+<div class="btns">${ds!==t?`<button data-act="pastdone" data-d="${ds}">${d.done?'unmark done':'mark done'}</button>`:''}<button data-act="obsidian" data-d="${ds}">copy for obsidian</button><button data-act="close">close</button></div>
+${ds!==t?'<p class="dim small" style="margin-top:14px">marking a past day only fixes the record. it doesn\u2019t move your reading along.</p>':''}`);
+}
+
+function practicesSheet(){
+  const cs=cardList();
+  openSheet(`<h2>practices</h2><p class="dim small">tap the box to take a practice out of the daily rotation. tap the name to edit it.</p>
+${cs.map(c=>`<div class="chk${c.off?' off':''}"><button data-act="ctog" data-id="${esc(c.id)}">${c.off?'[ ]':'[x]'}</button><button data-act="cedit" data-id="${esc(c.id)}" style="flex:1">${esc(c.name)}${c.custom?' <span class="dim small">\u00B7 yours</span>':''}</button></div>`).join('')}
+<div class="btns"><button class="go" data-act="cedit" data-id="">+ new practice</button><button data-act="close">close</button></div>`);
+}
+function cardSheet(id){
+  const c=id?cardBy(id):{name:'',src:'',idea:'',how:'',notice:'',review:''};if(!c)return;
+  const f=(k,l,ta)=>`<label for="c-${k}">${l}</label>${ta?`<textarea id="c-${k}">${esc(c[k]||'')}</textarea>`:`<input id="c-${k}" value="${esc(c[k]||'')}">`}`;
+  openSheet(`<h2>${id?'edit practice':'new practice'}</h2>${f('name','name')}${f('src','source (author, work)')}${f('idea','what it is',1)}${f('how','how to do it today',1)}${f('notice','one thing to notice',1)}${f('review','evening question',1)}
+<div class="err"></div><div class="btns"><button class="go" data-act="csave" data-id="${esc(id||'')}">save</button>${id&&c.builtin?`<button data-act="creset" data-id="${esc(id)}">reset to original</button>`:''}${id&&c.custom?`<button class="danger" data-act="cdel" data-id="${esc(id)}">delete</button>`:''}<button data-act="practices">cancel</button></div>`);
+}
+
+function connectSheet(){
+  openSheet(`<h2>connect dropbox</h2>
+<p class="dim small">1. in your dropbox app console (you can reuse tick\u2019s app), add this redirect uri and make sure files.content.read and files.content.write are enabled:</p>
+<p class="code">${esc(REDIRECT)}</p>
+<p class="dim small">2. on iphone and ipad, connect from inside the home-screen app. it keeps its data separate from safari.</p>
+<label for="f-key">app key</label><input id="f-key" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(D.appKey||'')}">
+<label for="f-dir">folder in dropbox</label><input id="f-dir" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(D.dir||'/stoa')}">
+<div class="err"></div>
+<div class="btns"><button class="go" data-act="docon">connect</button><button data-act="close">cancel</button></div>`);
+}
+
+/* ---------- obsidian / kept ---------- */
+function obsidianMd(ds){
+  const d=S.days[ds]||{},rd=d.reading,m=rd&&wmeta(rd.w),c=d.practice&&cardBy(d.practice);
+  const L2=['**stoa** \u00B7 '+ds];
+  if(rd&&m)L2.push('- read: *'+m.title+'*'+(rd.label?', '+rd.label:'')+(rd.of>1?' (day '+rd.n+' of '+rd.of+')':'')+' \u2014 '+m.author+(m.tr?', tr. '+m.tr:''));
+  for(const[id,r]of Object.entries(d.passages||{})){const pm=wmeta(id),w=cache.get(id);if(pm)L2.push('- passage: *'+pm.title+'*'+(w?', '+labelFor(w,r):'')+' \u2014 '+pm.author);}
+  if(c)L2.push('- practice: '+c.name+(c.src?' ('+c.src+')':''));
+  L2.push('- '+(d.done?'done \u2713':'not done')+(d.eve?' \u00B7 evening review \u2713':''));
+  const ks=keptList().filter(k=>k.date===ds).reverse();
+  if(ks.length)L2.push('',...ks.map(k=>keptMd(k)+'\n'));
+  return L2.join('\n').trim()+'\n';
+}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true;}catch(e){}
+  const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();return ok;
+}
+async function saveFile(name,text,type){
+  const blob=new Blob([text],{type});
+  try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+
+/* keep: select text in a reading, tap the bar */
+const keepbar=$('#keepbar');let selInfo=null,hideT=null;
+document.addEventListener('selectionchange',()=>{
+  const sel=getSelection(),txt=sel&&!sel.isCollapsed?sel.toString().trim():'';
+  const node=sel&&sel.anchorNode,el=node?(node.nodeType===1?node:node.parentElement):null,host=el&&el.closest('.text');
+  if(txt&&host){
+    const pe=el.closest('[data-s]');
+    selInfo={text:txt.replace(/[ \t]+\n/g,'\n').replace(/\n{2,}/g,'\n\n'),w:host.dataset.w,s:pe?+pe.dataset.s:-1};
+    selActive=true;clearTimeout(hideT);keepbar.hidden=false;
+  }else{selActive=false;clearTimeout(hideT);hideT=setTimeout(()=>{keepbar.hidden=true;},600);}
+});
+function doKeep(){
+  const si=selInfo;if(!si)return;keepbar.hidden=true;selInfo=null;selActive=false;
+  const m=wmeta(si.w),w=cache.get(si.w);if(!m)return;
+  const id='k'+rid(),sec=w&&si.s>=0&&w.sections[si.s]?w.sections[si.s].t||'':'';
+  S.kept[id]=stamp({id,text:si.text,w:si.w,wt:m.title,au:m.author,tr:m.tr||'',sec,date:today(),at:Date.now()});
+  save();try{getSelection().removeAllRanges();}catch(e){}
+  flash('kept',1);
+}
+keepbar.addEventListener('pointerdown',e=>{e.preventDefault();doKeep();});
+keepbar.addEventListener('click',e=>{e.preventDefault();doKeep();});
+
+/* ---------- epub import (zero dependencies) ---------- */
+async function unzip(buf){
+  const u8=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder();
+  let e=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0)throw new Error('that file isn\u2019t an epub (no zip directory)');
+  const cnt=dv.getUint16(e+10,true);let off=dv.getUint32(e+16,true);const files=new Map();
+  for(let k=0;k<cnt&&off+46<=u8.length;k++){
+    if(dv.getUint32(off,true)!==0x02014b50)break;
+    const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true),nl=dv.getUint16(off+28,true),xl=dv.getUint16(off+30,true),cl=dv.getUint16(off+32,true),lho=dv.getUint32(off+42,true);
+    files.set(td.decode(u8.subarray(off+46,off+46+nl)),{method,csize,lho});off+=46+nl+xl+cl;
+  }
+  async function read(name){
+    const f=files.get(name)||files.get(decodeURIComponent(name));if(!f)return null;
+    const st=f.lho+30+dv.getUint16(f.lho+26,true)+dv.getUint16(f.lho+28,true),raw=u8.subarray(st,st+f.csize);
+    if(f.method===0)return raw;
+    if(f.method!==8)throw new Error('unsupported compression in epub');
+    if(typeof DecompressionStream==='undefined')throw new Error('this browser can\u2019t unzip epubs (needs iOS 16.4 or later)');
+    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+  return{files,text:async n=>{const b=await read(n);return b?td.decode(b):null;}};
+}
+const res=(base,href)=>{try{return decodeURIComponent(new URL(href,'http://x/'+base).pathname.slice(1));}catch(e){return href;}};
+const xmlDoc=s=>new DOMParser().parseFromString(s,'application/xml');
+function htmlDoc(s){
+  let d=new DOMParser().parseFromString(s,'application/xhtml+xml');
+  if(d.getElementsByTagName('parsererror').length)d=new DOMParser().parseFromString(s,'text/html');
+  return d;
+}
+const SKIP=/^(script|style|nav|svg|img|image|figure|figcaption|head|title|math|audio|video|iframe|object|picture|button|form|input|map|noscript)$/;
+const BLOCKS=/^(p|div|h[1-6]|blockquote|li|ul|ol|section|article|aside|header|footer|main|table|tbody|thead|tfoot|tr|dl|dt|dd|pre|hgroup|center|body|address|hr)$/;
+const NOTE=/footnote|endnote|rearnote|noteref|doc-endnotes|doc-footnote|doc-noteref|pagebreak|doc-pagebreak|doc-backlink|backlink/;
+const ety=el=>(el.getAttribute('epub:type')||(el.getAttributeNS&&el.getAttributeNS('http://www.idpf.org/2007/ops','type'))||'')+' '+(el.getAttribute('role')||'')+' '+(el.getAttribute('class')||'');
+const escT=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const cleanI=s=>s.replace(/[\u00ad\u2060\u200b\ufeff]/g,'').replace(/\s+/g,' ').replace(/\s*<br>\s*/g,'<br>').replace(/^(<br>)+|(<br>)+$/g,'').replace(/<(i|b)>\s*<\/\1>/g,'').trim();
+function inl(el){
+  let h='';
+  for(const c of el.childNodes){
+    if(c.nodeType===3){h+=escT(c.nodeValue);continue;}
+    if(c.nodeType!==1)continue;
+    const n=c.localName.toLowerCase(),ty=ety(c);
+    if(SKIP.test(n)||NOTE.test(ty))continue;
+    if(n==='sup'&&/^[\s\d*\u2020\u2021\u00a7\u00b6,.\[\]()a-z]{0,4}$/i.test(c.textContent))continue;
+    if(n==='a'&&/^[\s\d*\u2020\u2021\u00a7\[\]()]+$/.test(c.textContent)&&/#/.test(c.getAttribute('href')||''))continue;
+    if(n==='br'){h+='<br>';continue;}
+    const inner=inl(c);
+    if(/^(i|em|cite|var|dfn)$/.test(n))h+=inner.trim()?'<i>'+inner+'</i>':inner;
+    else if(/^(b|strong)$/.test(n))h+=inner.trim()?'<b>'+inner+'</b>':inner;
+    else h+=inner;
+  }
+  return h;
+}
+const hasBlock=el=>[...el.children].some(c=>BLOCKS.test(c.localName.toLowerCase()));
+function walk(el,q,out,ids){
+  let run='';const flush=()=>{const s=cleanI(run);run='';if(s&&wcount(s))out.push({q,t:s});};
+  for(const c of el.childNodes){
+    if(c.nodeType===3){run+=escT(c.nodeValue);continue;}
+    if(c.nodeType!==1)continue;
+    const n=c.localName.toLowerCase();
+    if(SKIP.test(n)||NOTE.test(ety(c)))continue;
+    const blk=BLOCKS.test(n),cont=blk&&n!=='tr'&&hasBlock(c);
+    if(ids&&ids.size){   // table-of-contents targets: mark where each entry begins
+      const hit=[];const see=x=>{if(x.id&&ids.has(x.id)){hit.push(...ids.get(x.id));ids.delete(x.id);}};
+      see(c);if(!cont)for(const x of c.querySelectorAll('[id]'))see(x);
+      if(hit.length){flush();for(const i of hit)out.push({mark:i});}
+    }
+    if(!blk){run+=inl(c);continue;}
+    flush();
+    if(/^h[1-6]$/.test(n)){const s=cleanI(inl(c));if(s)out.push({h:+n[1],t:s});}
+    else if(n==='blockquote')walk(c,true,out,ids);
+    else if(n==='aside'||n==='hr')continue;
+    else if(n==='tr'){const s=cleanI([...c.children].map(inl).join(' '));if(s)out.push({q,t:s});}
+    else if(cont)walk(c,q,out,ids);
+    else{const s=cleanI(inl(c));if(s)out.push({q,t:s});}
+  }
+  flush();
+}
+function splitDoc(bl,tt,out){
+  if(!bl.some(b=>!b.h))return;
+  const cnt={};for(const b of bl)if(b.h)cnt[b.h]=(cnt[b.h]||0)+1;
+  const L0=Object.keys(cnt).map(Number).sort((a,b)=>a-b).find(l=>cnt[l]>=2);
+  const firstH=bl.find(b=>b.h),docT=tt||(firstH?plainOf(firstH.t):'');
+  let cur=null;const push=()=>{if(cur&&cur.p.some(x=>x[0]!=='#'))out.push(cur);};
+  for(const b of bl){
+    if(b.h&&L0&&b.h===L0){push();cur={t:plainOf(b.t),p:[]};continue;}
+    if(b.h){if(!cur){cur={t:docT,p:[]};if(plainOf(b.t)===docT)continue;}cur.p.push('#'+b.t);continue;}
+    if(!cur)cur={t:docT,p:[]};
+    cur.p.push((b.q?'>':'')+(b.t[0]==='#'?'&#35;'+b.t.slice(1):b.t));
+  }
+  push();
+}
+async function parseEpub(buf){
+  const z=await unzip(buf);
+  const cont=await z.text('META-INF/container.xml');if(!cont)throw new Error('that file isn\u2019t an epub');
+  const rf=xmlDoc(cont).getElementsByTagNameNS('*','rootfile')[0],opfPath=rf&&rf.getAttribute('full-path');
+  const opfTxt=opfPath&&await z.text(opfPath);if(!opfTxt)throw new Error('couldn\u2019t find the book\u2019s contents file');
+  const opf=xmlDoc(opfTxt);
+  const md=n=>{const el=opf.getElementsByTagNameNS('*',n)[0];return el?el.textContent.replace(/\s+/g,' ').trim():'';};
+  const man={};for(const it of opf.getElementsByTagNameNS('*','item'))man[it.getAttribute('id')]={href:res(opfPath,it.getAttribute('href')||''),type:it.getAttribute('media-type')||'',props:it.getAttribute('properties')||''};
+  const spineEl=opf.getElementsByTagNameNS('*','spine')[0];
+  const spine=[...opf.getElementsByTagNameNS('*','itemref')].filter(i=>i.getAttribute('linear')!=='no').map(i=>man[i.getAttribute('idref')]).filter(x=>x&&/html|xml/.test(x.type));
+  // table of contents, in order, with nesting depth
+  const toc={},ents=[];
+  const addE=(base,href,title,depth)=>{if(!href)return;const[f,fr]=href.split('#');const file=res(base,f);title=(title||'').replace(/\s+/g,' ').trim();if(!toc[file])toc[file]=title;ents.push({file,frag:fr?decodeURIComponent(fr):'',title,depth});};
+  const navI=Object.values(man).find(m=>/\bnav\b/.test(m.props));
+  if(navI){
+    const doc=htmlDoc(await z.text(navI.href)||'');
+    const navs=[...doc.getElementsByTagName('nav')],nav=navs.find(n=>/toc/.test(ety(n)))||navs[0];
+    const ol=nav&&[...nav.children].find(c=>/^(ol|ul)$/i.test(c.localName));
+    const rec=(list,d)=>{for(const li of list.children){if(!/^li$/i.test(li.localName))continue;const a=[...li.children].find(c=>/^(a|span)$/i.test(c.localName));if(a&&a.getAttribute('href'))addE(navI.href,a.getAttribute('href'),a.textContent,d);const sub=[...li.children].find(c=>/^(ol|ul)$/i.test(c.localName));if(sub)rec(sub,d+1);}};
+    if(ol)rec(ol,0);
+  }
+  if(!ents.length){
+    const nx=man[spineEl&&spineEl.getAttribute('toc')]||Object.values(man).find(m=>/ncx/.test(m.type));
+    if(nx){
+      const doc=xmlDoc(await z.text(nx.href)||'<x/>'),map=doc.getElementsByTagNameNS('*','navMap')[0];
+      const rec=(el,d)=>{for(const np of el.children){if(np.localName!=='navPoint')continue;const lab=np.getElementsByTagNameNS('*','text')[0],c=[...np.children].find(x=>x.localName==='content');if(lab&&c)addE(nx.href,c.getAttribute('src')||'',lab.textContent,d);rec(np,d+1);}};
+      if(map)rec(map,0);
+    }
+  }
+  const docs=[];let hits=0;
+  for(const it of spine){
+    const s=await z.text(it.href);if(!s)continue;
+    const doc=htmlDoc(s),body=doc.body||doc.getElementsByTagName('body')[0];if(!body)continue;
+    const ids=new Map(),bl=[];
+    ents.forEach((e,i)=>{if(e.file!==it.href)return;if(!e.frag){if(!bl.some(b=>b.mark!==undefined))bl.push({mark:i});return;}if(!ids.has(e.frag))ids.set(e.frag,[]);ids.get(e.frag).push(i);});
+    walk(body,false,bl,ids);
+    hits+=bl.filter(b=>b.mark!==undefined).length;
+    docs.push({href:it.href,bl});
+  }
+  const sections=[];
+  if(hits>=3){
+    // segment by the book's own table of contents: each entry with text of its own becomes a section
+    let cur={t:'front matter',p:[]},path=[];const has=c=>c.p.some(x=>x[0]!=='#');
+    sections.push(cur);
+    for(const d of docs)for(const b of d.bl){
+      if(b.mark!==undefined){
+        const e=ents[b.mark];path=path.slice(0,e.depth);path[e.depth]=e.title;
+        const t=path.filter(Boolean).slice(-2).join(' \u00B7 ')||e.title;
+        if(has(cur)){cur={t,p:[]};sections.push(cur);}else cur.t=t;
+        continue;
+      }
+      if(b.h){
+        // a heading that just restates the entry's title: keep whichever wording says more, show it once
+        const nz=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),ht=plainOf(b.t),parts=cur.t.split(' \u00B7 '),leaf=parts[parts.length-1];
+        if(!has(cur)&&ht&&(nz(ht).includes(nz(leaf))||nz(leaf).includes(nz(ht)))){if(ht.length>leaf.length&&ht.length<90){parts[parts.length-1]=ht;cur.t=parts.join(' \u00B7 ');}continue;}
+        cur.p.push('#'+b.t);continue;
+      }
+      cur.p.push((b.q?'>':'')+(b.t[0]==='#'?'&#35;'+b.t.slice(1):b.t));
+    }
+    for(let i=sections.length-1;i>=0;i--)if(!has(sections[i]))sections.splice(i,1);
+  }else{
+    for(const d of docs)splitDoc(d.bl.filter(b=>b.mark===undefined),toc[d.href],sections);
+  }
+  sections.forEach((s,i)=>{if(!s.t)s.t='section '+(i+1);});
+  return{title:md('title'),author:md('creator'),sections};
+}
+const FRONT=/^(front matter|cover|title ?page|half ?title|copyright|contents|table of contents|dedication|epigraph|acknowledg|index|notes?\b|endnotes|footnotes|bibliography|further reading|works cited|references|about the (author|translator|publisher|editor)|also by|other books|praise for|colophon|imprint|glossary|abbreviations|list of|maps?\b|illustrations|credits|newsletter|sign up|copyright page|uncopyright)/i;
+let imp=null;
+function importSheet(){
+  const on=imp.sections.filter(s=>s.on),words=on.reduce((a,s)=>a+s.words,0);
+  const tm=imp.mode||'pool';
+  openSheet(`<h2>import book</h2>
+<label for="i-title">title</label><input id="i-title" value="${esc(imp.title)}">
+<label for="i-author">author</label><input id="i-author" value="${esc(imp.author)}">
+<label for="i-tr">translator (optional)</label><input id="i-tr" value="${esc(imp.tr||'')}">
+<label>how to read it</label><div class="opts"><button class="opt${tm==='pool'?' on':''}" data-act="imode" data-m="pool">read through (chunked)</button><button class="opt${tm==='passage'?' on':''}" data-act="imode" data-m="passage">one passage a day</button></div>
+<p class="dim small" style="margin-top:8px">${tm==='pool'?'each chapter is read through over as many days as it needs, in the random rotation with the other works.':'one short passage every day, in order, shown alongside the main reading. good for books of daily entries.'}</p>
+<label>sections \u00B7 ${on.length} of ${imp.sections.length} kept \u00B7 ${Math.round(words/1000)}k words</label>
+<p class="dim small" style="margin:0 0 6px">untick the intro, notes, index and anything else you don\u2019t want to read. <button class="link" data-act="iall">all</button> \u00B7 <button class="link" data-act="inone">none</button></p>
+${imp.sections.map((s,i)=>`<button class="chk${s.on?'':' off'}" data-act="itog" data-i="${i}"><span>${s.on?'[x]':'[ ]'}</span><span>${esc(s.t)}</span><span class="w">${s.words}w</span></button>`).join('')}
+<div class="stick"><div class="err"></div><div class="btns" style="margin-top:6px"><button class="go" data-act="isave">add to library</button><button data-act="close">cancel</button></div></div>`);
+}
+function readImpInputs(){if(!imp)return;const g=id=>{const e=$(id);return e?e.value.trim():'';};imp.title=g('#i-title')||imp.title;imp.author=g('#i-author');imp.tr=g('#i-tr');}
+async function importFile(f){
+  openSheet('<h2>import book</h2><p class="dim">reading the epub\u2026</p>');
+  try{
+    const p=await parseEpub(await f.arrayBuffer());
+    if(!p.sections.length)throw new Error('no readable text found in that epub');
+    imp={title:p.title||f.name.replace(/\.epub$/i,''),author:p.author,tr:'',mode:'pool',
+      sections:p.sections.map(s=>{const words=s.p.reduce((a,x)=>a+wcount(x),0);return{...s,words,on:!(FRONT.test(s.t.trim())||words<40)};})};
+    importSheet();
+  }catch(e){openSheet(`<h2>import book</h2><p class="miss">${esc(e.message||e)}</p><div class="btns"><button data-act="close">close</button></div>`);}
+}
+async function saveImport(){
+  readImpInputs();
+  const secs=imp.sections.filter(s=>s.on);if(!secs.length)return sheetErr('keep at least one section');
+  if(!imp.title)return sheetErr('give it a title');
+  const id='b'+rid(),words=secs.reduce((a,s)=>a+s.words,0);
+  const book={id,title:imp.title,author:imp.author||'unknown',tr:imp.tr||'',src:'imported',words,sections:secs.map(s=>({t:s.t,u:1,p:s.p}))};
+  try{await idbPut(book);}catch(e){return sheetErr('couldn\u2019t save on this device: '+(e&&e.message||e));}
+  localBooks.add(id);
+  S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length});
+  setW(id,{mode:imp.mode==='passage'?'passage':'pool'});
+  imp=null;save();closeSheet();view='library';render();flash('added to your library',1);
+  if(D.refresh)sync();
+}
+
+/* ---------- podcasts (apple's public podcast directory: no key, works from a browser) ---------- */
+const podList=()=>Object.values(S.pods).filter(p=>p&&!p.deleted).sort((a,b)=>(a.added||0)-(b.added||0));
+let jsonpN=0;
+function jsonp(url){return new Promise((res,rej)=>{const cb='__stoa'+(++jsonpN),sc=document.createElement('script');const done=()=>{delete window[cb];sc.remove();clearTimeout(to);};const to=setTimeout(()=>{done();rej(new Error('timed out'));},12000);window[cb]=d=>{done();res(d);};sc.onerror=()=>{done();rej(new Error('network error'));};sc.src=url+'&callback='+cb;document.head.appendChild(sc);});}
+async function itunes(path){
+  const url='https://itunes.apple.com/'+path;
+  try{const r=await fetch(url);if(r.ok)return await r.json();}catch(e){}
+  return jsonp(url);
+}
+async function podSearch(q){const d=await itunes('search?media=podcast&entity=podcast&limit=12&term='+encodeURIComponent(q));return(d.results||[]).filter(x=>x.collectionId);}
+const EP_N=3;
+async function podEpisodes(id,force){
+  const c=L.pe[id];if(!force&&c&&Date.now()-c.at<6*3600e3)return c.eps;
+  const d=await itunes('lookup?entity=podcastEpisode&limit='+(EP_N+2)+'&id='+encodeURIComponent(id));
+  const eps=(d.results||[]).filter(x=>x.wrapperType==='podcastEpisode'&&x.episodeUrl).sort((a,b)=>Date.parse(b.releaseDate)-Date.parse(a.releaseDate)).slice(0,EP_N)
+    .map(x=>({id:String(x.trackId),t:x.trackName||'episode',url:x.episodeUrl,date:(x.releaseDate||'').slice(0,10),ms:x.trackTimeMillis||0,link:x.trackViewUrl||''}));
+  L.pe[id]={at:Date.now(),eps};lsave();return eps;
+}
+let podBusy=false;
+async function refreshPods(force){
+  if(podBusy||!navigator.onLine)return;podBusy=true;let ch=false;
+  for(const p of podList()){const c=L.pe[p.id];if(force||!c||Date.now()-c.at>6*3600e3){try{await podEpisodes(p.id,true);ch=true;}catch(e){}}}
+  podBusy=false;if(ch)softRender();
+}
+const dur=ms=>{const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+'h '+p2(m%60)+'m':m+'m';};
+let listenOpen=false;
+function listenHtml(){
+  const ps=podList();if(!ps.length)return '';
+  let h=`<section class="blk"><button class="lbl" data-act="listen">listen<span>${listenOpen?'\u2212':'+'}</span></button>`;
+  if(listenOpen){
+    for(const p of ps){
+      const c=L.pe[p.id];
+      h+=`<div class="show">${esc(p.name)}</div>`;
+      if(!c)h+='<p class="dim small">loading episodes\u2026</p>';
+      else if(!c.eps.length)h+='<p class="dim small">no episodes found.</p>';
+      else h+=c.eps.map(e=>{const pos=L.pp[e.id];const st=pos&&pos.done?'played':pos&&pos.t>30?Math.round(pos.t/60)+'m in':'';
+        return `<button class="ep${curEp&&curEp.id===e.id?' on':''}" data-act="play" data-p="${esc(p.id)}" data-e="${esc(e.id)}"><span>${esc(e.t)}</span><span class="m">${e.date?dLabel(e.date):''}${e.ms?' \u00B7 '+dur(e.ms):''}${st?'<br>'+st:''}</span></button>`;}).join('');
+    }
+  }
+  return h+'</section>';
+}
+const audio=$('#pl-a'),player=$('#player');let curEp=null,ppT=0;
+function playEp(pid,eid){
+  const p=S.pods[pid],c=L.pe[pid],e=c&&c.eps.find(x=>x.id===eid);if(!e)return;
+  if(curEp&&curEp.id===e.id){audio.paused?audio.play().catch(()=>{}):audio.pause();return;}
+  curEp={...e,show:p?p.name:''};
+  $('#pl-t').textContent=(p?p.name+' \u00B7 ':'')+e.t;
+  audio.src=e.url;player.hidden=false;document.body.classList.add('playing');
+  const pos=L.pp[e.id];
+  audio.addEventListener('loadedmetadata',()=>{if(pos&&pos.t&&!pos.done&&pos.t<audio.duration-5)audio.currentTime=pos.t;},{once:true});
+  audio.play().catch(()=>{});
+  if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:e.t,artist:curEp.show,artwork:p&&p.art?[{src:p.art,sizes:'600x600'}]:[]});}catch(err){}
+  render();
+}
+audio.addEventListener('timeupdate',()=>{if(!curEp)return;const n=Date.now();if(n-ppT<5000)return;ppT=n;L.pp[curEp.id]={t:Math.floor(audio.currentTime),done:audio.duration&&audio.currentTime>audio.duration-30};lsave();});
+audio.addEventListener('ended',()=>{if(curEp){L.pp[curEp.id]={t:0,done:true};lsave();softRender();}});
+function podsSheet(results,q){
+  const ps=podList();
+  openSheet(`<h2>podcasts</h2>
+${ps.length?ps.map(p=>`<div class="chk"><span style="flex:1">${esc(p.name)}<br><span class="dim small">${esc(p.artist||'')}</span></span><button class="link danger" data-act="poddel" data-id="${esc(p.id)}">remove</button></div>`).join(''):'<p class="dim small">no shows yet.</p>'}
+<label for="pod-q">find a show</label><input id="pod-q" autocomplete="off" value="${esc(q||'')}" placeholder="daily stoic, stoic coffee break\u2026">
+<div class="btns" style="margin-top:10px"><button data-act="podfind">search</button></div>
+<div class="err"></div>
+${results?(results.length?results.map(r=>`<button class="chk" data-act="podadd" data-id="${r.collectionId}"><span>+</span><span>${esc(r.collectionName)}<br><span class="dim small">${esc(r.artistName||'')}</span></span></button>`).join(''):'<p class="dim small">nothing found.</p>'):''}
+<p class="dim small" style="margin-top:16px">shows come from apple\u2019s podcast directory. the latest ${EP_N} episodes of each appear under <i>listen</i> on the today page, and stream from the show\u2019s own host.</p>
+<div class="btns"><button data-act="close">close</button></div>`);
+}
+let podResults=null;
+
+/* ---------- backup ---------- */
+async function exportJson(){
+  let books=[];try{books=await idbAll();}catch(e){}
+  saveFile('stoa-backup-'+today()+'.json',JSON.stringify({app:'stoa',v:1,exportedAt:new Date().toISOString(),state:S,books}),'application/json');
+}
+async function restoreText(text){
+  let o=null;try{o=JSON.parse(text);}catch(e){}
+  if(!o||o.app!=='stoa'||!o.state)return openSheet('<h2>restore backup</h2><p>that file isn\u2019t a stoa backup.</p><div class="btns"><button data-act="close">close</button></div>');
+  S=merge(S,norm(o.state));let n=0;
+  for(const b of o.books||[])if(b&&typeof b.id==='string'&&Array.isArray(b.sections)){try{await idbPut(b);localBooks.add(b.id);cache.delete(b.id);delete L.up[b.id];n++;}catch(e){}}
+  lsave();save();closeSheet();flash('backup merged'+(n?' \u00B7 '+n+' book'+(n===1?'':'s'):''),1);
+}
+
+/* ---------- click handling ---------- */
+const H={
+  view(a){view=a.dataset.v;if(!sheet.hidden){sheet.hidden=true;sheet.innerHTML='';}render();scrollTo(0,0);},
+  theme(){L.theme=L.theme==='light'?'dark':'light';lsave();render();},
+  settheme(a){L.theme=a.dataset.t;lsave();render();},
+  close(){imp=null;closeSheet();},
+  reopen(){readOpen=true;render();},
+  another(){anotherSheet();},
+  done(){
+    const t=today(),d=S.days[t];if(!d)return;
+    if(d.done){readOpen=!readOpen;render();return;}
+    markDone();readOpen=false;render();flash('done for today',1);
+  },
+  undodone(){undoDone();render();},
+  swap(){const t=today(),d=S.days[t];if(!d||d.done)return;const P=S.prac;if(P.hold&&P.hold.id===d.practice){P.hold=null;stamp(P);}const id=nextPractice(t,true,d.practice);if(id){S.days[t]=stamp({...d,practice:id});save();render();}},
+  hold(){const t=today(),d=S.days[t];if(!d||!d.practice)return;S.prac.hold={id:d.practice,until:sunday(t)};stamp(S.prac);save();render();flash('held until '+dLabel(sunday(t)));},
+  release(){S.prac.hold=null;stamp(S.prac);save();render();},
+  eve(){const open=eveOpen===null?eveDue():eveOpen;eveOpen=!open;render();},
+  evedone(){const t=today(),d=S.days[t];if(!d)return;S.days[t]=stamp({...d,eve:!d.eve});save();render();},
+  async obsidian(a){const ok=await copyText(obsidianMd(a.dataset.d||today()));flash(ok?'copied for obsidian':'couldn\u2019t copy',ok,!ok);},
+  // library
+  import(){$('#epubfile').click();},
+  aside(){confirmSheet('set the current reading aside? where you stopped is saved, and a new reading is picked.','asideyes','','set it aside');},
+  asideyes(){setAside();const t=today(),d=S.days[t];if(d&&!d.done){const n={...d};delete n.reading;S.days[t]=stamp(n);}save();closeSheet();ensureToday().then(render);},
+  unpin(){S.rot.pin=null;stamp(S.rot);save();render();},
+  work(a){workSheet(a.dataset.id);},
+  wmode(a){const id=a.dataset.id,m=a.dataset.m;setW(id,{mode:m});if(m!=='pool'&&S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
+    const t=today(),d=S.days[t];
+    if(d&&!d.done){const n=clone(d);if(m!=='passage'&&n.passages)delete n.passages[id];if(m!=='pool'&&n.reading&&n.reading.w===id){if(S.rot.cur&&S.rot.cur.w===id)setAside();delete n.reading;}S.days[t]=stamp(n);}
+    save();ensureToday().then(()=>{workSheet(id);});},
+  bydate(a){const id=a.dataset.id;setW(id,{byDate:!W(id).byDate});save();workSheet(id);},
+  pin(a){const id=a.dataset.id;if(W(id).done)setW(id,{pos:[0,0],done:false});S.rot.pin=id;stamp(S.rot);save();flash('it\u2019s up next');workSheet(id);},
+  startnow(a){
+    const id=a.dataset.id,t=today(),d=S.days[t];
+    if(S.rot.cur&&S.rot.cur.w!==id)setAside();
+    if(!(S.rot.cur&&S.rot.cur.w===id)){if(W(id).done)setW(id,{pos:[0,0],done:false});S.rot.pin=id;stamp(S.rot);}
+    if(d&&!d.done){const n={...d};delete n.reading;S.days[t]=stamp(n);}
+    save();ensureToday().then(()=>{sheet.hidden=true;sheet.innerHTML='';view='today';render();scrollTo(0,0);});
+  },
+  wreset(a){confirmSheet('start this work again from the beginning?','wresetyes',`data-id="${esc(a.dataset.id)}"`,'yes, restart');},
+  wresetyes(a){const id=a.dataset.id;setW(id,{pos:[0,0],ppos:[0,0],done:false});if(S.rot.cur&&S.rot.cur.w===id){S.rot.cur=null;stamp(S.rot);}save();workSheet(id);},
+  wfrom(a){
+    const id=a.dataset.id,s=+($('#w-from')||{}).value||0;
+    if(W(id).mode==='passage'){setW(id,{ppos:[s,0]});save();flash('passages continue from there');return workSheet(id);}
+    if(S.rot.cur&&S.rot.cur.w===id){S.rot.cur=null;}
+    setW(id,{pos:[s,0],done:false});S.rot.pin=id;stamp(S.rot);save();flash('it\u2019s up next, from there');workSheet(id);
+  },
+  bsave(a){const id=a.dataset.id,b=S.books[id];if(!b)return;const title=$('#b-title').value.trim();if(!title)return sheetErr('give it a title');
+    S.books[id]=stamp({...b,title,author:$('#b-author').value.trim()||'unknown',tr:$('#b-tr').value.trim()});save();flash('saved');workSheet(id);},
+  bdel(a){confirmSheet('remove this book from stoa on all your devices? the epub file itself isn\u2019t touched, and your kept passages stay.','bdelyes',`data-id="${esc(a.dataset.id)}"`,'remove');},
+  async bdelyes(a){
+    const id=a.dataset.id;if(S.rot.cur&&S.rot.cur.w===id){S.rot.cur=null;stamp(S.rot);}if(S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
+    S.books[id]=stamp({...(S.books[id]||{id}),deleted:true});setW(id,{mode:'off'});
+    try{await idbDel(id);}catch(e){}localBooks.delete(id);cache.delete(id);delete L.up[id];lsave();
+    const t=today(),d=S.days[t];if(d&&!d.done){const n=clone(d);if(n.reading&&n.reading.w===id)delete n.reading;if(n.passages)delete n.passages[id];S.days[t]=stamp(n);}
+    save();closeSheet();if(D.refresh)dbxDel(P()+'/books/'+id+'.json').catch(()=>{});
+  },
+  // import
+  imode(a){readImpInputs();imp.mode=a.dataset.m;const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
+  itog(a){readImpInputs();const s=imp.sections[+a.dataset.i];s.on=!s.on;const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
+  iall(){readImpInputs();imp.sections.forEach(s=>s.on=true);const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
+  inone(){readImpInputs();imp.sections.forEach(s=>s.on=false);const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
+  isave(){saveImport();},
+  // kept
+  async keptone(a){const k=S.kept[a.dataset.id];if(!k)return;const ok=await copyText(keptMd(k)+'\n');flash(ok?'copied':'couldn\u2019t copy',ok,!ok);},
+  async keptcopy(){const ok=await copyText(keptList().map(keptMd).join('\n\n')+'\n');flash(ok?'copied':'couldn\u2019t copy',ok,!ok);},
+  keptexport(){saveFile('stoa-kept-'+today()+'.md',keptList().map(k=>keptMd(k)+'\n> kept '+k.date).join('\n\n')+'\n','text/markdown');},
+  keptdel(a){const k=S.kept[a.dataset.id];if(!k)return;S.kept[k.id]=stamp({...k,deleted:true});save();render();},
+  // days
+  dayopen(a){daySheet(a.dataset.d);},
+  pastdone(a){const ds=a.dataset.d,d=S.days[ds]||{};S.days[ds]=stamp({...d,done:!d.done});save();daySheet(ds);},
+  calprev(){const[y,m]=calM;calM=m===1?[y-1,12]:[y,m-1];render();},
+  calnext(){const[y,m]=calM;calM=m===12?[y+1,1]:[y,m+1];render();},
+  calnow(){calM=null;render();},
+  // more
+  len(a){S.meta.target=+a.dataset.w;stamp(S.meta);save();render();},
+  size(a){const d=+a.dataset.d;if(!d)return;L.size=Math.min(28,Math.max(14,L.size+d));lsave();render();},
+  practices(){practicesSheet();},
+  ctog(a){const id=a.dataset.id,c=cardBy(id);if(!c)return;S.cards[id]=stamp({...(S.cards[id]||{}),off:!c.off});save();const y=sheet.scrollTop;practicesSheet();sheet.scrollTop=y;},
+  cedit(a){cardSheet(a.dataset.id);},
+  csave(a){
+    const g=k=>$('#c-'+k).value.trim(),f={name:g('name'),src:g('src'),idea:g('idea'),how:g('how'),notice:g('notice'),review:g('review')};
+    if(!f.name)return sheetErr('give it a name');
+    const id=a.dataset.id;
+    if(id){S.cards[id]=stamp({...(S.cards[id]||{}),...f});}
+    else{const nid='c'+rid();S.cards[nid]=stamp({id:nid,custom:true,...f});}
+    save();practicesSheet();
+  },
+  creset(a){const id=a.dataset.id,o=S.cards[id]||{};S.cards[id]=stamp({off:!!o.off,updatedAt:o.updatedAt});save();practicesSheet();},
+  cdel(a){const id=a.dataset.id,o=S.cards[id];if(!o)return;S.cards[id]=stamp({...o,deleted:true});save();practicesSheet();},
+  pods(){podResults=null;podsSheet();},
+  async podfind(){const q=($('#pod-q')||{}).value||'';if(!q.trim())return;sheetErr('');try{podResults=await podSearch(q.trim());podsSheet(podResults,q);}catch(e){sheetErr('search failed: '+(e.message||e));}},
+  podadd(a){const r=(podResults||[]).find(x=>String(x.collectionId)===a.dataset.id);if(!r)return;const id=String(r.collectionId);
+    S.pods[id]=stamp({id,name:r.collectionName,artist:r.artistName||'',art:r.artworkUrl600||r.artworkUrl100||'',added:Date.now()});save();podsSheet();listenOpen=true;podEpisodes(id,true).then(()=>softRender(),()=>{});flash('added',1);},
+  poddel(a){const id=a.dataset.id;if(!S.pods[id])return;S.pods[id]=stamp({...S.pods[id],deleted:true});delete L.pe[id];lsave();save();podsSheet(podResults);},
+  listen(){listenOpen=!listenOpen;render();if(listenOpen)refreshPods();},
+  play(a){playEp(a.dataset.p,a.dataset.e);},
+  plclose(){audio.pause();audio.removeAttribute('src');audio.load();curEp=null;player.hidden=true;document.body.classList.remove('playing');render();},
+  exportjson(){exportJson();},
+  restore(){$('#restorefile').click();},
+  connect(){connectSheet();},
+  docon:async()=>{
+    const key=$('#f-key').value.trim();let dir=$('#f-dir').value.trim()||'/stoa';
+    if(!key)return sheetErr('paste your dropbox app key');
+    if(dir[0]!=='/')dir='/'+dir;dir=dir.replace(/\/+$/,'')||'/stoa';
+    const v=b64u(crypto.getRandomValues(new Uint8Array(48)));
+    const ch=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
+    D.appKey=key;D.dir=dir;D.verifier=v;dsave();
+    location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:key,response_type:'code',code_challenge:ch,code_challenge_method:'S256',token_access_type:'offline',redirect_uri:REDIRECT});
+  },
+  sync(){sync(true);},
+  disc(){confirmSheet('disconnect dropbox? your data stays on this device and in dropbox, but this device stops syncing.','discyes','','disconnect');},
+  discyes(){localStorage.removeItem(DKEY);D={};L.up={};lsave();setSS('');closeSheet();}
+};
+const b64u=u8=>btoa(String.fromCharCode(...u8)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const f=H[a.dataset.act];if(f)f(a);});
+document.addEventListener('change',e=>{
+  if(e.target.id==='evetime'&&/^\d\d:\d\d$/.test(e.target.value)){S.meta.eve=e.target.value;stamp(S.meta);eveOpen=null;save();}
+});
+$('#epubfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)importFile(f);});
+$('#restorefile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>restoreText(String(r.result));r.readAsText(f);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)H.close();if(e.key==='Enter'&&e.target.id==='pod-q')H.podfind();});
+
+/* ---------- dropbox sync ---------- */
+let SS={txt:'',err:''};
+function setSS(txt,err){SS={txt,err:err||''};paintSync();}
+function paintSync(){
+  const t=!D.refresh?'':SS.err?'sync error: '+SS.err.slice(0,140):(SS.txt||'');
+  document.querySelectorAll('.syncline').forEach(el=>{el.textContent=t;el.style.color=SS.err&&D.refresh?'var(--red)':'';});
+}
+const P=()=>(D.dir||'/stoa').replace(/\/+$/,'');
+const arg=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>'\\u'+('0000'+c.charCodeAt(0).toString(16)).slice(-4));
+async function accessToken(){
+  if(D.access&&Date.now()<D.exp-60000)return D.access;
+  const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:D.refresh,client_id:D.appKey})});
+  const j=await r.json();
+  if(!r.ok)throw new Error('auth failed, reconnect in more ('+JSON.stringify(j).slice(0,120)+')');
+  D.access=j.access_token;D.exp=Date.now()+j.expires_in*1000;dsave();return D.access;
+}
+async function api(url,opts,retry=true){
+  const t=await accessToken();
+  const r=await fetch(url,{...opts,headers:{...opts.headers,Authorization:'Bearer '+t}});
+  if(r.status===401&&retry){D.access=null;return api(url,opts,false);}
+  return r;
+}
+async function dbxDown(path){
+  const r=await api('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Dropbox-API-Arg':arg({path})}});
+  if(r.ok){let rev=null;try{rev=JSON.parse(r.headers.get('dropbox-api-result')||'{}').rev||null;}catch(e){}return{data:JSON.parse(await r.text()),rev};}
+  const t=await r.text();
+  if(r.status===409&&t.includes('not_found'))return{data:null,rev:null};
+  throw new Error('download '+r.status+' '+t.slice(0,160));
+}
+async function dbxUp(path,data,mode){
+  const r=await api('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream','Dropbox-API-Arg':arg({path,mode,autorename:false,mute:true})},body:new Blob([JSON.stringify(data)])});
+  if(r.ok)return true;
+  const t=await r.text();
+  if(r.status===409&&t.includes('conflict'))return false;
+  throw new Error('upload '+r.status+' '+t.slice(0,160));
+}
+async function dbxDel(path){await api('https://api.dropboxapi.com/2/files/delete_v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});}
+async function syncBooks(){
+  let changed=false;
+  for(const b of Object.values(S.books)){
+    if(!b||!b.id)continue;
+    if(b.deleted){if(localBooks.has(b.id)){try{await idbDel(b.id);}catch(e){}localBooks.delete(b.id);cache.delete(b.id);changed=true;}continue;}
+    const path=P()+'/books/'+b.id+'.json';
+    if(!localBooks.has(b.id)){
+      const r=await dbxDown(path);
+      if(r.data&&Array.isArray(r.data.sections)){await idbPut(r.data);localBooks.add(b.id);L.up[b.id]=1;lsave();changed=true;}
+    }else if(!L.up[b.id]){
+      const book=await idbGet(b.id);
+      if(book&&await dbxUp(path,book,{'.tag':'overwrite'})){L.up[b.id]=1;lsave();}
+    }
+  }
+  return changed;
+}
+let syncing=false,again=false;
+async function sync(manual){
+  if(!D.refresh)return;
+  if(syncing){again=true;return;}
+  syncing=true;again=false;if(manual)setSS('syncing\u2026');
+  let changed=false;
+  try{
+    const path=P()+'/state.json';
+    for(let i=0;i<3;i++){
+      const r=await dbxDown(path),before=canon(S);
+      if(r.data)S=merge(S,norm(r.data));
+      localStorage.setItem(KEY,JSON.stringify(S));
+      if(canon(S)!==before)changed=true;
+      if(r.data&&canon(norm(r.data))===canon(S))break;
+      const mode=!r.data?{'.tag':'add'}:r.rev?{'.tag':'update',update:r.rev}:{'.tag':'overwrite'};
+      if(await dbxUp(path,S,mode))break;
+    }
+    if(await syncBooks())changed=true;
+    setSS('synced '+hm(Date.now()));
+  }catch(e){setSS(navigator.onLine?'sync error':'offline',navigator.onLine?String(e.message||e):'');}
+  syncing=false;
+  if(changed)softRender();
+  if(again)setTimeout(sync,300);
+}
+async function oauthReturn(){
+  const p=new URLSearchParams(location.search);
+  if(!p.get('code')&&!p.get('error'))return;
+  const code=p.get('code'),err=p.get('error_description')||p.get('error');
+  history.replaceState(null,'',location.pathname);
+  if(!code){setSS('connect failed',err);return;}
+  if(!D.verifier)return;
+  try{
+    const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,grant_type:'authorization_code',code_verifier:D.verifier,client_id:D.appKey,redirect_uri:REDIRECT})});
+    const j=await r.json();
+    if(!r.ok||!j.refresh_token)throw new Error(JSON.stringify(j).slice(0,160));
+    D.access=j.access_token;D.exp=Date.now()+j.expires_in*1000;D.refresh=j.refresh_token;delete D.verifier;dsave();
+    view='more';
+  }catch(e){setSS('connect failed',String(e.message||e));}
+}
+
+/* ---------- boot ---------- */
+let curDay=today(),curEve=eveDue();
+(async()=>{
+  applyLook();render();
+  await oauthReturn();
+  try{localBooks=new Set(await idbKeys());}catch(e){}
+  try{const r=await fetch('texts/index.json');if(r.ok)BUILTIN=await r.json();}catch(e){}
+  if(D.refresh&&navigator.onLine)await Promise.race([sync(),new Promise(r=>setTimeout(r,3500))]);
+  await ensureToday().catch(()=>{});
+  render();
+  refreshPods();
+  setInterval(()=>{if(!document.hidden)sync();},30000);
+  setInterval(()=>{const d=today(),e=eveDue();if(d!==curDay||e!==curEve){if(d!==curDay){eveOpen=null;readOpen=false;}curDay=d;curEve=e;softRender();}},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(today()!==curDay){curDay=today();eveOpen=null;readOpen=false;}softRender();sync();refreshPods();}});
+  window.addEventListener('online',()=>sync());
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // keep the whole built-in library available offline
+  if('caches' in window)setTimeout(async()=>{for(const b of BUILTIN){try{const u='texts/'+b.id+'.json';if(!(await caches.match(u,{ignoreSearch:true})))await fetch(u);}catch(e){}}},4000);
+})();
+})();
+</script>
+</body>
+</html>

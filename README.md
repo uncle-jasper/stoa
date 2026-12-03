@@ -1,0 +1,97 @@
+# stoa
+
+a daily stoic practice: a short reading, one practical exercise, an evening review. one static page, no build step, no dependencies. your data stays on your device and in your own Dropbox.
+
+## files
+
+| file | what it is |
+|---|---|
+| `index.html` | the whole app |
+| `texts/` | the built-in library (public-domain texts as JSON) |
+| `manifest.webmanifest` | makes it installable (PWA) |
+| `sw.js` | service worker, so it opens offline |
+| `icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon-32.png` | icons |
+
+## put it on GitHub Pages
+
+1. push everything to the top level of the `stoa` repo.
+2. Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/ (root)` → Save.
+3. after a minute it's live at `https://<your-username>.github.io/stoa/`.
+
+nothing private lives in the repo. the built-in texts are public domain, your own ebooks never leave your devices and your Dropbox, and the Dropbox app key is typed into the app on each device.
+
+## install it
+
+- **iPhone / iPad:** open the URL in Safari → Share → Add to Home Screen. open stoa from the new icon.
+- once opened online, the app and the whole built-in library work offline.
+
+## a day in stoa (10–20 minutes)
+
+1. **read.** today's piece. some days it's a few entries of the Meditations or a chapter of the Enchiridion (a minute or two), some days a letter, some days the next part of a longer work (*day 3 of 10 · On the Shortness of Life*). the top of the page shows the session's estimated length.
+2. **practice.** one exercise card: what it is, how to do it today in a few minutes, one thing to notice. *swap* gives a different one; *hold for the week* keeps it until Sunday.
+3. **done for today.** marks the day and moves your reading along. skipped days don't move anything; tomorrow you pick up where you left off. *undo* is there if you tap it by mistake.
+4. **evening review** (opens at 19:00, or tap it): three questions after Seneca, plus one tied to the morning's practice. answer them in your journal, then tick it.
+5. **listen** (optional): the latest episodes of podcasts you've added.
+
+**copy for obsidian** puts a markdown summary of the day (reading, practice, kept passages) on the clipboard for your daily note.
+
+## how readings are picked
+
+- each work is read in its natural units: an entry, a chapter, a letter, an essay. tiny pieces are grouped (a few Meditations entries), and long ones are split into days at paragraph breaks, preferring chapter and subheading boundaries.
+- when a unit is finished, the next is picked at random from works *in rotation*, avoiding the last two authors. within a work you read in order, so over time you read all of it. once everything is read, it starts again.
+- no single run goes past 12 days. a longer book (the Tusculan books) is taken in parts, and the rest comes back later from where you stopped.
+- **library** → tap a work to: put it in rotation, make it a *daily passage* (one short passage every day alongside the main reading, which suits books of daily entries), or switch it off; *read this next*; *start it today*; *start from* a chosen chapter; restart it.
+- **more → longest daily reading** sets the day size for split works (~4 / ~6 / ~9 min). short pieces are always read whole.
+
+## your own books
+
+library → **import epub**. the book is unpacked on the device (no upload anywhere). stoa splits it using the book's own table of contents (parts, chapters, daily entries), falling back to headings when the contents list is poor. the preview lets you untick the intro, notes, index and so on (the obvious ones are unticked already), fix the title and author, and choose *read through* or *one passage a day*.
+
+imported books live in the device's storage. with Dropbox connected they're also saved to `/stoa/books/`, so you import each book once and it appears on your other devices.
+
+needs iOS 16.4 or later. DRM-free EPUBs only.
+
+## kept passages
+
+select any words in a reading and tap **keep this passage**. the **kept** tab lists them; *export .md* or *copy all* gives markdown blockquotes with author, work and section, ready for your commonplace book.
+
+## practices
+
+23 built-in cards (dichotomy of control, premeditatio malorum, the view from above, voluntary discomfort, the reserve clause, memento mori, the circles of Hierocles, and more), written for stoa, with source references. more → **edit practices** turns cards on or off, edits them, or adds your own.
+
+## podcasts
+
+more → **podcasts** → search a show by name and add it. the latest 3 episodes of each appear under *listen* on the today page, with a player that keeps going while you move around the app and remembers where you stopped. shows are looked up in Apple's public podcast directory; audio streams from the show's own host.
+
+## sync with Dropbox (optional)
+
+1. in the Dropbox App Console, reuse tick's app or create one. under Permissions enable `files.content.read` and `files.content.write`.
+2. under Settings → Redirect URIs, add the exact address of stoa, for example `https://<your-username>.github.io/stoa/`. the connect screen shows the exact string.
+3. in stoa: more → connect dropbox → paste the app key → connect → approve.
+4. repeat step 3 on each device, **inside the home-screen app** (it keeps its storage separate from Safari).
+
+state is `/stoa/state.json`, books are `/stoa/books/<id>.json`. each device merges its changes, so two devices open at once is safe.
+
+## backup
+
+more → **export backup** saves one JSON file with everything, including imported books. **restore backup** merges it back in.
+
+## appearance
+
+dark by default; the ☀/☾ button at the top switches to light. text size is under more (per device).
+
+## texts
+
+the built-in library comes from [Standard Ebooks](https://standardebooks.org) editions (public domain texts, CC0 markup), converted to JSON:
+
+- Marcus Aurelius, *Meditations* (George Long)
+- Seneca, *Moral Letters to Lucilius* (Richard M. Gummere)
+- Seneca, *On the Shortness of Life*, *On a Happy Life*, *On Peace of Mind*, *On Providence*, *On the Firmness of the Wise Person*, *On Leisure*, *On Anger*, *On Clemency*, *On Benefits*, and the three *Consolations* (Aubrey Stewart)
+- Epictetus, *Discourses*, *Enchiridion*, *Fragments* (George Long)
+- Cicero, *Tusculan Disputations* (C. D. Yonge)
+
+Musonius Rufus isn't included: the usual English translation (Lutz, 1947) may still be in copyright.
+
+## updating
+
+replace the files and push. your data isn't in the repo and survives updates.

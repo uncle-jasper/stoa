@@ -1,0 +1,182 @@
+[
+ {
+  "id": "meditations",
+  "title": "Meditations",
+  "author": "Marcus Aurelius",
+  "tr": "George Long",
+  "src": "Standard Ebooks, from the 1862 translation",
+  "words": 45357,
+  "units": 525,
+  "sections": 525
+ },
+ {
+  "id": "letters",
+  "title": "Moral Letters to Lucilius",
+  "author": "Seneca",
+  "tr": "Richard M. Gummere",
+  "src": "Standard Ebooks, from the 1917–1925 Loeb translation",
+  "words": 208312,
+  "units": 124,
+  "sections": 124
+ },
+ {
+  "id": "discourses",
+  "title": "Discourses",
+  "author": "Epictetus",
+  "tr": "George Long",
+  "src": "Standard Ebooks, from the 1877 translation",
+  "words": 117509,
+  "units": 95,
+  "sections": 95
+ },
+ {
+  "id": "enchiridion",
+  "title": "Enchiridion",
+  "author": "Epictetus",
+  "tr": "George Long",
+  "src": "Standard Ebooks, from the 1877 translation",
+  "words": 8149,
+  "units": 53,
+  "sections": 53
+ },
+ {
+  "id": "fragments",
+  "title": "Fragments",
+  "author": "Epictetus",
+  "tr": "George Long",
+  "src": "Standard Ebooks, from the 1877 translation",
+  "words": 7874,
+  "units": 181,
+  "sections": 181
+ },
+ {
+  "id": "shortness",
+  "title": "On the Shortness of Life",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 10601,
+  "units": 1,
+  "sections": 20
+ },
+ {
+  "id": "happy-life",
+  "title": "On a Happy Life",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 12597,
+  "units": 1,
+  "sections": 28
+ },
+ {
+  "id": "peace-of-mind",
+  "title": "On Peace of Mind",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 13235,
+  "units": 1,
+  "sections": 17
+ },
+ {
+  "id": "providence",
+  "title": "On Providence",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 6813,
+  "units": 1,
+  "sections": 6
+ },
+ {
+  "id": "firmness",
+  "title": "On the Firmness of the Wise Person",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 8782,
+  "units": 1,
+  "sections": 19
+ },
+ {
+  "id": "leisure",
+  "title": "On Leisure",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 3370,
+  "units": 1,
+  "sections": 8
+ },
+ {
+  "id": "anger",
+  "title": "On Anger",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 38871,
+  "units": 3,
+  "sections": 100
+ },
+ {
+  "id": "clemency",
+  "title": "On Clemency",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 14325,
+  "units": 2,
+  "sections": 33
+ },
+ {
+  "id": "benefits",
+  "title": "On Benefits",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 80695,
+  "units": 7,
+  "sections": 228
+ },
+ {
+  "id": "marcia",
+  "title": "To Marcia, on Consolation",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 14696,
+  "units": 1,
+  "sections": 26
+ },
+ {
+  "id": "helvia",
+  "title": "To Helvia, on Consolation",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 11249,
+  "units": 1,
+  "sections": 20
+ },
+ {
+  "id": "polybius",
+  "title": "To Polybius, on Consolation",
+  "author": "Seneca",
+  "tr": "Aubrey Stewart",
+  "src": "Standard Ebooks, from the 1889–1900 translations",
+  "words": 9227,
+  "units": 1,
+  "sections": 18
+ },
+ {
+  "id": "tusculan",
+  "title": "Tusculan Disputations",
+  "author": "Cicero",
+  "tr": "C. D. Yonge",
+  "src": "Standard Ebooks, from the 1877 translation",
+  "words": 76427,
+  "units": 5,
+  "sections": 5
+ }
+]
