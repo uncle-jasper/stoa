@@ -10,7 +10,7 @@ a daily stoic practice: a short reading, one practical exercise, an evening revi
 | `texts/` | the built-in library (public-domain texts as JSON) |
 | `manifest.webmanifest` | makes it installable (PWA) |
 | `sw.js` | service worker, so it opens offline |
-| `icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon-32.png` | icons |
+| `icon-192.png`, `icon-512.png`, `maskable-*.png`, `apple-touch-icon.png`, `favicon-32.png` | icons, made from `icon-source.png` |
 
 ## put it on GitHub Pages
 
@@ -107,3 +107,7 @@ Musonius Rufus isn't included: the usual English translation (Lutz, 1947) may st
 ## updating
 
 replace the files and push. your data isn't in the repo and survives updates.
+
+## Credits
+
+Philosopher icon from Flaticon (free licence with attribution). Confirm the artist on the icon's Flaticon page and add their name here.

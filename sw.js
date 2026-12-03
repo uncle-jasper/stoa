@@ -1,5 +1,5 @@
-const C = 'stoa-v1';
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'apple-touch-icon.png', 'favicon-32.png', 'texts/index.json'];
+const C = 'stoa-v2';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png', 'favicon-32.png', 'texts/index.json'];
 self.addEventListener('install', e => {
   // pre-cache the app shell so it opens offline even after a single visit
   e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));
