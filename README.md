@@ -53,6 +53,10 @@ EPUBs already in your Dropbox: library → **import from dropbox** → type the 
 
 needs iOS 16.4 or later. DRM-free EPUBs only.
 
+**many books at once.** in *+ import epubs* you can pick several files, or in *+ import from dropbox* choose a folder and *import all new books*. each book is set up as stoa recommends: calendar books become the daily passage, everything else joins the rotation, and books that bind different works are split into parts. at the end you get a summary, then stoa asks which version to read of any work you now have twice. books already in your library are skipped.
+
+**books of short entries.** in an imported Meditations or Handbook, stoa finds where each entry starts, so a day's reading is a few entries rather than a whole book. it looks for entries wrapped in their own sections, numbered 1., 2., 3., or under short headings; for works it knows are entries, it treats each paragraph as one.
+
 **parts.** some editions bind different kinds of writing together. the Penguin Epictetus, for one, has long lectures (the Discourses) and short entries (the Handbook). stoa notices this on import and suggests reading them as separate *parts*. each part takes its own turn in the rotation and keeps its own place, but it's still one book with one copy. you can accept or decline at import. on a book's page you can split it later or join the parts back. translators' introductions, notes and similar material are unticked on import. tick them if you want them.
 
 **the same work twice.** stoa knows the main stoic works under their different titles: Meditations; the Enchiridion, Handbook or Manual; Discourses; Seneca's letters and essays; and so on. if your library holds the same work twice, say the built-in George Long Enchiridion and your Robin Hard translation, stoa asks which one should come up in readings. you can also keep both. the others are switched off, not deleted. the translator is read from the epub when it lists one.

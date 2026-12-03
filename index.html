@@ -171,7 +171,7 @@ body.playing #msg{bottom:calc(150px + env(safe-area-inset-bottom))}
 <button id="keepbar" hidden>keep this passage</button>
 <div id="player" hidden><div class="pi"><div class="pt2"><span id="pl-t"></span><button class="link" data-act="plclose" style="padding:0">close</button></div><audio id="pl-a" controls preload="metadata"></audio></div></div>
 <div id="msg"></div>
-<input type="file" id="epubfile" accept=".epub,application/epub+zip" hidden>
+<input type="file" id="epubfile" accept=".epub,application/epub+zip" multiple hidden>
 <input type="file" id="restorefile" accept=".json,application/json" hidden>
 
 <script>
@@ -679,7 +679,7 @@ function setMode(id,m){
 const KIND={short:'short passages, a few at a time',piece:'pieces read whole in a day',long:'long, read over several days'};
 function kindOf(ws,T){const s=[...ws].sort((a,b)=>a-b),med=s[Math.floor(s.length/2)]||0;return med<450?'short':med>1.3*T?'long':'piece';}
 
-function suggestParts(sections,T){
+function suggestParts(sections,T,author){
   // sections: [{t,p,g?,words?}] (only the ones kept). returns [{a,b,t,w,k}] when the book has parts worth reading separately
   const n=sections.length;if(n<6)return null;
   const wc=sections.map(s=>s.words!=null?s.words:s.p.reduce((a,x)=>a+wcount(x),0)),total=wc.reduce((a,x)=>a+x,0);
@@ -694,11 +694,12 @@ function suggestParts(sections,T){
     // smooth: a handful of odd-length sections belongs with its neighbours
     for(let i=runs.length-1;i>=0&&runs.length>1;i--){const r=runs[i];if(r.b-r.a<4){const j=i>0?i-1:i+1;runs[j].a=Math.min(runs[j].a,r.a);runs[j].b=Math.max(runs[j].b,r.b);runs.splice(i,1);}}
   }
-  for(const r of runs){r.k=kindOf(wc.slice(r.a,r.b),T);r.w=wc.slice(r.a,r.b).reduce((a,x)=>a+x,0);r.names=[r.key||''];}
+  const canonName=nm=>{if(!nm)return null;const c=CANON.find(c=>c.a.test(author||'')&&c.t.test(nm));return c?c.k:null;};
+  for(const r of runs){r.k=kindOf(wc.slice(r.a,r.b),T);r.w=wc.slice(r.a,r.b).reduce((a,x)=>a+x,0);r.names=[r.key||''];r.c=canonName(r.key);}
   // 2. neighbouring groups that read the same way stay together
-  const merged=[];for(const r of runs){const l=merged[merged.length-1];if(l&&l.k===r.k){l.b=r.b;l.w+=r.w;l.names.push(r.key||'');}else merged.push({...r});}
+  const merged=[];for(const r of runs){const l=merged[merged.length-1];if(l&&l.k===r.k&&(!l.c||!r.c||l.c===r.c)){l.b=r.b;l.w+=r.w;l.names.push(r.key||'');l.c=l.c||r.c;}else merged.push({...r});}
   // 3. slivers (under 4% of the book) join a neighbour
-  for(let i=merged.length-1;i>=0&&merged.length>1;i--){const r=merged[i];if(r.w<total*.04){const j=i>0?i-1:i+1;const o=merged[j];o.a=Math.min(o.a,r.a);o.b=Math.max(o.b,r.b);o.w+=r.w;o.names=i>0?o.names.concat(r.names):r.names.concat(o.names);merged.splice(i,1);}}
+  for(let i=merged.length-1;i>=0&&merged.length>1;i--){const r=merged[i];if(r.w<total*.04&&!r.c){const j=i>0?i-1:i+1;const o=merged[j];o.a=Math.min(o.a,r.a);o.b=Math.max(o.b,r.b);o.w+=r.w;o.names=i>0?o.names.concat(r.names):r.names.concat(o.names);merged.splice(i,1);}}
   if(merged.length<2)return null;
   const nm=r=>{const ns=r.names.filter(Boolean);if(!ns.length){const t0=(sections[r.a].t||'').split(' \u00B7 ')[0],t1=(sections[r.b-1].t||'').split(' \u00B7 ')[0];return t0===t1?t0:t0+' \u2013 '+t1;}return ns.length===1?ns[0]:ns[0]+' \u2013 '+ns[ns.length-1];};
   return merged.map(r=>({a:r.a,b:r.b,t:nm(r).replace(/\s+/g,' ').trim().slice(0,60)||('part '+(r.a+1)),w:r.w,k:r.k}));
@@ -920,7 +921,7 @@ function vLibrary(){
   if(c&&wmeta(c.w)){const m=wmeta(c.w);h+=`<div class="dim small">reading now \u00B7 part ${Math.min(c.i+1,c.chunks.length)} of ${c.chunks.length}</div><div style="padding:6px 0 0"><span class="wt" style="font-size:17px">${esc(m.title)}</span>${c.label?`<br><span class="dim small">${esc(c.label)}</span>`:''}</div><button class="link" data-act="aside">set it aside</button>`;}
   else h+='<div class="dim small">nothing in progress. the next reading is picked at random.</div>';
   if(S.rot.pin&&wmeta(S.rot.pin))h+=`<div class="small" style="margin-top:10px">up next: ${esc(wmeta(S.rot.pin).title)} <button class="link" data-act="unpin">\u00B7 clear</button></div>`;
-  h+=`<div class="btns" style="margin-top:14px"><button data-act="import">+ import epub</button>${D.refresh?'<button data-act="dbximp">+ import from dropbox</button>':''}</div></div>`;
+  h+=`<div class="btns" style="margin-top:14px"><button data-act="import">+ import epubs</button>${D.refresh?'<button data-act="dbximp">+ import from dropbox</button>':''}</div></div>`;
   for(const g of dupGroups())h+=`<p class="small" style="margin:14px 0 0">${esc(g.name)} is in your library ${g.ws.length===2?'twice':g.ws.length+' times'}. <button class="link" data-act="dups" data-k="${esc(g.k)}" style="color:var(--fg)">choose which to read \u2192</button></p>`;
   const authors=[...new Set(ws.map(w=>w.author))];
   for(const a of authors){
@@ -1392,24 +1393,55 @@ function walk(el,q,out,ids){
     else if(n==='blockquote')walk(c,true,out,ids);
     else if(n==='aside'||n==='hr')continue;
     else if(n==='tr'){const s=cleanI([...c.children].map(inl).join(' '));if(s)out.push({q,t:s});}
-    else if(cont)walk(c,q,out,ids);
+    else if(cont){if(n==='section'||n==='article')out.push({ent:1});walk(c,q,out,ids);}
     else{const s=cleanI(inl(c));if(s)out.push({q,t:s});}
   }
   flush();
 }
 function splitDoc(bl,tt,out){
-  if(!bl.some(b=>!b.h))return;
+  if(!bl.some(b=>!b.h&&!b.ent))return;
   const cnt={};for(const b of bl)if(b.h)cnt[b.h]=(cnt[b.h]||0)+1;
   const L0=Object.keys(cnt).map(Number).sort((a,b)=>a-b).find(l=>cnt[l]>=2);
   const firstH=bl.find(b=>b.h),docT=tt||(firstH?plainOf(firstH.t):'');
   let cur=null;const push=()=>{if(cur&&cur.p.some(x=>x[0]!=='#'))out.push(cur);};
   for(const b of bl){
+    if(b.ent){if(cur)(cur.eb=cur.eb||[]).push(cur.p.length);continue;}
     if(b.h&&L0&&b.h===L0){push();cur={t:plainOf(b.t),p:[]};continue;}
     if(b.h){if(!cur){cur={t:docT,p:[]};if(plainOf(b.t)===docT)continue;}cur.p.push('#'+b.t);continue;}
     if(!cur)cur={t:docT,p:[]};
     cur.p.push((b.q?'>':'')+(b.t[0]==='#'?'&#35;'+b.t.slice(1):b.t));
   }
   push();
+}
+// books of short entries (Meditations, the Handbook): one section per entry, so a day's reading is a few entries.
+// entries are found from the book's own markup (each entry wrapped in its own section), from numbering (1., 2., 3.),
+// from many short sub-headings, or, for a work known to be entries, one paragraph per entry.
+const ENTRY_WORKS=['meditations','enchiridion','ep-fragments'];
+function splitEntries(sections,author,title){
+  const plainP=x=>x.replace(/^[#>]/,'').replace(/<[^>]+>/g,'').trim(),wc=x=>wcount(x);
+  const known=(()=>{const c=CANON.find(c=>c.a.test(author||'')&&c.t.test(title||''));return c&&ENTRY_WORKS.includes(c.k);})();
+  const out=[];
+  for(const s of sections){
+    const P=s.p;let starts=null;
+    const ok=st=>{if(!st||st.length<5)return false;const ws=st.map((a,i)=>P.slice(a,st[i+1]??P.length).reduce((x,y)=>x+wc(y),0)).sort((a,b)=>a-b);return ws[Math.floor(ws.length/2)]<450;};
+    // 1. wrapped entries
+    const eb=[...new Set((s.eb||[]).filter(i=>i<P.length))].sort((a,b)=>a-b);
+    if(eb.length>=5){const st=eb[0]>0&&P.slice(0,eb[0]).some(x=>x[0]!=='#')?[0,...eb]:(eb[0]>0?[0,...eb.slice(1)]:eb);if(ok(st))starts=st;}
+    // 2. numbered paragraphs (1. 2. 3. ...)
+    if(!starts){let last=0;const st=[];P.forEach((x,i)=>{const m=/^(\d{1,3})[.)]?\s+\S/.exec(plainP(x));if(m&&x[0]!=='#'&&(+m[1]===last+1||+m[1]===1)){st.push(i);last=+m[1];}});
+      if(st.length>=5&&st.length>=P.filter(x=>x[0]!=='#').length*.3){if(st[0]>0)st.unshift(0);if(ok(st))starts=st;}}
+    // 3. many short sub-headings
+    if(!starts){const st=[];P.forEach((x,i)=>{if(x[0]==='#'&&plainP(x).length<80)st.push(i);});if(st.length>=5){if(st[0]>0&&P.slice(0,st[0]).some(x=>x[0]!=='#'))st.unshift(0);if(ok(st))starts=st;}}
+    // 4. a work known to be entries: each paragraph (a quotation stays with the entry before it)
+    if(!starts&&known){const st=[];P.forEach((x,i)=>{if(x[0]!=='>'&&x[0]!=='#'&&!(i>0&&P[i-1][0]==='#'&&st.includes(i-1)))st.push(i);else if(x[0]==='#')st.push(i);});
+      const st2=st.filter((a,i)=>!(P[a][0]!=='#'&&i>0&&P[st[i-1]][0]==='#'&&st[i-1]===a-1));if(ok(st2))starts=st2;}
+    if(!starts){const c={...s};delete c.eb;out.push(c);continue;}
+    starts.forEach((a,i)=>{const ps=P.slice(a,starts[i+1]??P.length);if(!ps.some(x=>x[0]!=='#'))return;
+      const h=ps[0][0]==='#'?plainP(ps[0]):'',num=(/^(\d{1,3})[.)]?\s/.exec(plainP(ps.find(x=>x[0]!=='#')||''))||[])[1];
+      const lab=h&&h.length<40?h:num||String(out.filter(o=>o.from===s).length+1);
+      const e={t:(s.t?s.t+' · ':'')+lab,p:h&&h.length<40?ps.slice(1):ps,from:s,e:1};if(s.g)e.g=s.g;out.push(e);});
+  }
+  return out.map(x=>{const c={...x};delete c.from;delete c.eb;return c;});
 }
 async function parseEpub(buf){
   const z=await unzip(buf);
@@ -1459,6 +1491,7 @@ async function parseEpub(buf){
     const topOf=i=>tops[i]||'';
     sections.push(cur);
     for(const d of docs)for(const b of d.bl){
+      if(b.ent){(cur.eb=cur.eb||[]).push(cur.p.length);continue;}
       if(b.mark!==undefined){
         const e=ents[b.mark];path=path.slice(0,e.depth);path[e.depth]=e.title;
         const t=path.filter(Boolean).slice(-2).join(' \u00B7 ')||e.title;
@@ -1483,25 +1516,31 @@ async function parseEpub(buf){
     const id=el.getAttribute('id');if(!role&&id)for(const m of opf.getElementsByTagNameNS('*','meta'))if(m.getAttribute('refines')==='#'+id&&m.getAttribute('property')==='role')role=m.textContent.trim().toLowerCase();
     return{name:el.textContent.replace(/\s+/g,' ').trim(),role,creator:el.localName==='creator'};});
   const aut=people.find(x=>x.creator&&(!x.role||x.role==='aut')),trl=people.find(x=>x.role==='trl');
-  return{title:md('title'),author:aut?aut.name:md('creator'),tr:trl?trl.name:'',sections};
+  const title=md('title'),author=aut?aut.name:md('creator');
+  return{title,author,tr:trl?trl.name:'',sections:splitEntries(sections,author,title)};
 }
 const FRONT=/^(front matter|cover|title ?page|half ?title|copyright|contents|table of contents|dedication|epigraph|acknowledg|index|notes?\b|endnotes|footnotes|bibliography|further reading|works cited|references|about the (author|translator|publisher|editor)|also by|other books|praise for|colophon|imprint|glossary|abbreviations|list of|maps?\b|illustrations|credits|newsletter|sign up|copyright page|uncopyright|introduction|preface|foreword|translator.s (note|preface|introduction)|a note on|note on the|a word on|chronology|suggestions for further|timeline)/i;
 let imp=null;
 function importSheet(){
-  const on=imp.sections.filter(s=>s.on),words=on.reduce((a,s)=>a+s.words,0);
-  const tm=imp.mode||'pool';
+  const on=imp.sections.filter(s=>s.on),words=on.reduce((a,s)=>a+s.words,0),T=S.meta.target||1100;
+  const tm=imp.mode||'pool',ps=tm==='pool'?suggestParts(on,T,imp.author):null,sp=!!ps&&imp.split!==false;
+  const kind=on.length?KIND[kindOf(on.map(s=>s.words),T)]:'';
+  let plan;
+  if(tm==='passage')plan=imp.byDate?'a book of dated entries: each day shows <i>that date’s</i> entry, above your main reading.':'a daily passage: one short passage every day, in order, above your main reading.';
+  else if(sp)plan=`in the reading rotation, as ${ps.length} parts that each take their own turn:</p>${partsLine(ps)}<p class="dim small" style="margin-top:8px">`;
+  else plan=`in the reading rotation: ${kind}.`;
+  const off=imp.sections.length-on.length;
   openSheet(`<h2>import book</h2>
 <label for="i-title">title</label><input id="i-title" value="${esc(imp.title)}">
 <label for="i-author">author</label><input id="i-author" value="${esc(imp.author)}">
 <label for="i-tr">translator (optional)</label><input id="i-tr" value="${esc(imp.tr||'')}">
-<label>how to read it</label><div class="opts"><button class="opt${tm==='pool'?' on':''}" data-act="imode" data-m="pool">read through (chunked)</button><button class="opt${tm==='passage'?' on':''}" data-act="imode" data-m="passage">one passage a day</button></div>
-${imp.byDate&&tm==='passage'?'<p class="small" style="margin-top:10px">this looks like a book of dated entries, so each day shows <i>that date\u2019s</i> entry, above your main reading.</p>':''}
-<p class="dim small" style="margin-top:8px">${tm==='pool'?'each chapter is read through over as many days as it needs, in the random rotation with the other works.':'one short passage every day, in order, shown alongside the main reading. good for books of daily entries.'}</p>
-${tm==='pool'?(()=>{const ps=suggestParts(on,S.meta.target||1100);if(!ps)return '';const sp=imp.split!==false;
-  return `<label>parts</label><p class="dim small" style="margin:0 0 6px">this book reads differently in different places. stoa suggests treating these as separate works in the rotation, so each comes up on its own turn:</p>${partsLine(ps)}<div class="opts" style="margin-top:10px"><button class="opt${sp?' on':''}" data-act="isplit" data-v="1">separate parts (recommended)</button><button class="opt${sp?'':' on'}" data-act="isplit" data-v="0">one book</button></div>`;})():''}
-<label>sections \u00B7 ${on.length} of ${imp.sections.length} kept \u00B7 ${Math.round(words/1000)}k words</label>
-<p class="dim small" style="margin:0 0 6px">untick the intro, notes, index and anything else you don\u2019t want to read. <button class="link" data-act="iall">all</button> \u00B7 <button class="link" data-act="inone">none</button></p>
-${imp.sections.map((s,i)=>`<button class="chk${s.on?'':' off'}" data-act="itog" data-i="${i}"><span>${s.on?'[x]':'[ ]'}</span><span>${esc(s.t)}</span><span class="w">${s.words}w</span></button>`).join('')}
+<label>how stoa will read it</label><p class="small" style="margin:0">${plan}</p>
+<p class="dim small" style="margin-top:6px">${on.length} sections · ${Math.round(words/1000)}k words${off?` · ${off} left out (introduction, notes, index and the like)`:''}. <button class="link" data-act="iadv">${imp.adv?'hide options':'change'}</button></p>
+${imp.adv?`<label>read as</label><div class="opts"><button class="opt${tm==='pool'?' on':''}" data-act="imode" data-m="pool">the reading rotation</button><button class="opt${tm==='passage'?' on':''}" data-act="imode" data-m="passage">a daily passage</button></div>
+${ps?`<div class="opts" style="margin-top:10px"><button class="opt${sp?' on':''}" data-act="isplit" data-v="1">separate parts</button><button class="opt${sp?'':' on'}" data-act="isplit" data-v="0">one book</button></div>`:''}
+<label>sections</label>
+<p class="dim small" style="margin:0 0 6px">untick anything you don’t want to read. <button class="link" data-act="iall">all</button> · <button class="link" data-act="inone">none</button></p>
+${imp.sections.map((s,i)=>`<button class="chk${s.on?'':' off'}" data-act="itog" data-i="${i}"><span>${s.on?'[x]':'[ ]'}</span><span>${esc(s.t)}</span><span class="w">${s.words}w</span></button>`).join('')}`:''}
 <div class="stick"><div class="err"></div><div class="btns" style="margin-top:6px"><button class="go" data-act="isave">add to library</button><button data-act="close">cancel</button></div></div>`);
 }
 function partsBlock(id,m,st,w){
@@ -1509,35 +1548,66 @@ function partsBlock(id,m,st,w){
   if(m.book){const b=S.books[m.book];
     return `<label>part of ${esc(b.title)}</label>${partsLine(b.parts.map(x=>({...x,t:(m.book+'~'+x.a===id?'\u2192 ':'')+x.t})))}<p class="dim small" style="margin-top:8px">each part takes its own turn in the rotation and keeps its own place.</p><button class="link" data-act="bjoin" data-id="${esc(m.book)}">join the parts back into one book</button>`;}
   if(!w||st.mode!=='pool')return '';
-  const ps=suggestParts(w.sections,S.meta.target||1100);if(!ps)return '';
+  const ps=suggestParts(w.sections,S.meta.target||1100,m.author);if(!ps)return '';
   return `<label>parts</label><p class="dim small" style="margin:0 0 6px">this book reads differently in different places. read as separate parts, each comes up on its own turn in the rotation:</p>${partsLine(ps)}<div class="btns" style="margin-top:10px"><button class="go" data-act="bsplit" data-id="${esc(id)}">split into these parts</button></div>`;
 }
 function readImpInputs(){if(!imp)return;const g=id=>{const e=$(id);return e?e.value.trim():'';};imp.title=g('#i-title')||imp.title;imp.author=g('#i-author');imp.tr=g('#i-tr');}
+// read an epub into an import plan with stoa's recommendations (sections, calendar or rotation, parts)
+async function makeImp(buf,name,srcPath){
+  const p=await parseEpub(buf);
+  if(!p.sections.length)throw new Error('no readable text found in that epub');
+  const im={title:p.title||String(name||'').replace(/\.epub$/i,''),author:p.author,tr:p.tr||'',mode:'pool',srcPath:srcPath||'',
+    sections:p.sections.map(s=>{const words=s.p.reduce((a,x)=>a+wcount(x),0);return{...s,words,on:!(FRONT.test(s.t.trim())||(words<40&&!s.e))};})};
+  // a book of dated entries (a page a day) is a daily passage that follows the calendar
+  if(dateIndex({sections:im.sections.filter(x=>x.on)}).size>=200){im.mode='passage';im.byDate=true;}
+  return im;
+}
+// save an import plan as a book; returns its id
+async function storeImp(im){
+  const secs=im.sections.filter(s=>s.on);if(!secs.length)throw new Error('keep at least one section');
+  if(!im.title)throw new Error('give it a title');
+  const id='b'+rid(),words=secs.reduce((a,s)=>a+s.words,0);
+  const book={id,title:im.title,author:im.author||'unknown',tr:im.tr||'',src:'imported',words,sections:secs.map(s=>({t:s.t,u:1,p:s.p,...(s.g?{g:s.g}:{})}))};
+  try{await idbPut(book);}catch(e){throw new Error('couldn\u2019t save on this device: '+(e&&e.message||e));}
+  localBooks.add(id);
+  S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length,ts:themeScores(strip(book.sections.map(x=>x.p.join(' ')).join(' '))),...(im.srcPath?{srcPath:im.srcPath}:{})});
+  setW(id,{mode:im.mode==='passage'?'passage':'pool',byDate:!!(im.byDate&&im.mode==='passage'),dck:2});
+  let parts=0;
+  if(im.mode!=='passage'&&im.split!==false){const ps=suggestParts(secs,S.meta.target||1100,im.author);if(ps){splitBook(id,ps);parts=ps.length;}}
+  save();return{id,parts};
+}
+const planLine=(im,parts)=>im.mode==='passage'?(im.byDate?'daily passage, following the calendar':'daily passage'):parts?'reading rotation, as '+parts+' parts':'reading rotation';
+// many books at once: each gets stoa's recommendations; duplicates are asked about at the end
+async function bulkImport(items){
+  const done=[];let n=0;
+  const have=(im)=>Object.values(S.books).some(b=>b&&!b.deleted&&((im.srcPath&&b.srcPath&&b.srcPath.toLowerCase()===im.srcPath.toLowerCase())||(b.title||'').toLowerCase()===(im.title||'').toLowerCase()&&(b.author||'').toLowerCase()===(im.author||'').toLowerCase()));
+  for(const it of items){
+    n++;openSheet(`<h2>importing ${n} of ${items.length}</h2><p class="dim">${esc(it.name)}\u2026</p><p class="dim small">keep stoa open until this finishes.</p>`);
+    try{
+      const im=await makeImp(await it.get(),it.name,it.src);
+      if(have(im)){done.push({name:im.title,line:'already in your library, skipped'});continue;}
+      const r=await storeImp(im);done.push({name:im.title,line:planLine(im,r.parts),ok:1});
+    }catch(e){done.push({name:it.name,line:'couldn\u2019t import: '+(e.message||e),bad:1});}
+  }
+  view='library';render();
+  const dups=dupGroups().length;
+  openSheet(`<h2>${done.filter(x=>x.ok).length} of ${items.length} added</h2>
+${done.map(x=>`<div class="chk" style="border-bottom:1px solid var(--faint)"><span style="flex:1"><span style="color:var(--txt)">${esc(x.name)}</span><br><span class="small ${x.bad?'danger':'dim'}">${esc(x.line)}</span></span></div>`).join('')}
+<p class="dim small" style="margin-top:12px">each book is set up as stoa recommends. open any of them in the library to change it.${dups?' some works are now in your library more than once: next, choose which versions to read.':''}</p>
+<div class="btns">${dups?'<button class="go" data-act="dupnext">choose versions \u2192</button>':''}<button data-act="close">${dups?'later':'done'}</button></div>`);
+  if(D.refresh)sync();
+}
 async function importFile(f,srcPath){
   openSheet('<h2>import book</h2><p class="dim">reading the epub\u2026</p>');
   try{
-    const p=await parseEpub(await f.arrayBuffer());
-    if(!p.sections.length)throw new Error('no readable text found in that epub');
-    imp={title:p.title||f.name.replace(/\.epub$/i,''),author:p.author,tr:p.tr||'',mode:'pool',srcPath:srcPath||'',
-      sections:p.sections.map(s=>{const words=s.p.reduce((a,x)=>a+wcount(x),0);return{...s,words,on:!(FRONT.test(s.t.trim())||words<40)};})};
-    // a book of dated entries (a page a day): suggest it as a daily passage that follows the calendar
-    const dated=dateIndex({sections:imp.sections.filter(x=>x.on)}).size;
-    if(dated>=200){imp.mode='passage';imp.byDate=true;}
+    imp=await makeImp(await f.arrayBuffer(),f.name,srcPath);
     importSheet();
   }catch(e){openSheet(`<h2>import book</h2><p class="miss">${esc(e.message||e)}</p><div class="btns"><button data-act="close">close</button></div>`);}
 }
 async function saveImport(){
   readImpInputs();
-  const secs=imp.sections.filter(s=>s.on);if(!secs.length)return sheetErr('keep at least one section');
-  if(!imp.title)return sheetErr('give it a title');
-  const id='b'+rid(),words=secs.reduce((a,s)=>a+s.words,0);
-  const book={id,title:imp.title,author:imp.author||'unknown',tr:imp.tr||'',src:'imported',words,sections:secs.map(s=>({t:s.t,u:1,p:s.p,...(s.g?{g:s.g}:{})}))};
-  try{await idbPut(book);}catch(e){return sheetErr('couldn\u2019t save on this device: '+(e&&e.message||e));}
-  localBooks.add(id);
-  S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length,ts:themeScores(strip(book.sections.map(x=>x.p.join(' ')).join(' '))),...(imp.srcPath?{srcPath:imp.srcPath}:{})});
-  setW(id,{mode:imp.mode==='passage'?'passage':'pool',byDate:!!(imp.byDate&&imp.mode==='passage'),dck:2});
-  if(imp.mode!=='passage'&&imp.split!==false){const ps=suggestParts(secs,S.meta.target||1100);if(ps)splitBook(id,ps);}
-  imp=null;save();closeSheet();view='library';render();flash('added to your library',1);
+  try{await storeImp(imp);}catch(e){return sheetErr(e.message||String(e));}
+  imp=null;closeSheet();view='library';render();flash('added to your library',1);
   {const g=dupGroups()[0];if(g)dupSheet(g.k);}
   if(D.refresh)sync();
 }
@@ -1630,6 +1700,7 @@ function dbxImpSheet(list,err){
 <div class="btns" style="margin-top:10px"><button data-act="dbxlook">find epubs</button></div>
 <div class="err">${esc(err||'')}</div>
 ${list?(list.length?list.map((e,i)=>`<button class="chk${have.has(e.lower)?' off':''}" data-act="dbxget" data-i="${i}"><span>${have.has(e.lower)?'\u2713':'+'}</span><span>${esc(e.name.replace(/\.epub$/i,''))}<br><span class="dim small">${esc(e.path.slice(0,e.path.length-e.name.length))}${have.has(e.lower)?' \u00B7 already in your library':''}</span></span><span class="w">${Math.round(e.size/1024/1024*10)/10} MB</span></button>`).join(''):'<p class="dim small">no epubs in that folder.</p>'):'<p class="dim small">looks through the folder and everything inside it. a specific folder (like /Books) is faster than your whole dropbox.</p>'}
+${list&&list.some(e=>!have.has(e.lower))?`<div class="btns" style="margin-top:14px"><button class="go" data-act="dbxall">import all ${list.filter(e=>!have.has(e.lower)).length} new books</button></div><p class="dim small" style="margin-top:6px">each is set up as stoa recommends; you can change any of them later.</p>`:''}
 <div class="btns"><button data-act="close">close</button></div>`);
 }
 let dbxList=null;
@@ -1696,7 +1767,7 @@ const H={
     if(S.rot.cur&&S.rot.cur.w===id){S.rot.cur=null;}
     setW(id,{pos:[s,0],done:false});S.rot.pin=id;stamp(S.rot);save();flash('it\u2019s up next, from there');workSheet(id);
   },
-  async bsplit(a){const id=a.dataset.id;let w;try{w=await getWork(id);}catch(e){return;}const ps=suggestParts(w.sections,S.meta.target||1100);if(!ps)return;
+  async bsplit(a){const id=a.dataset.id;let w;try{w=await getWork(id);}catch(e){return;}const ps=suggestParts(w.sections,S.meta.target||1100,(S.books[id]||{}).author);if(!ps)return;
     splitBook(id,ps);save();closeSheet();flash('split into '+ps.length+' parts',1);},
   dupkeep(a){const k=a.dataset.k,g=dupGroups().find(x=>x.k===k);if(!g)return closeSheet();for(const w of g.ws)if(w.id!==a.dataset.id)setMode(w.id,'off');save();ensureToday().then(()=>{const nx=dupGroups()[0];if(nx)dupSheet(nx.k);else{closeSheet();flash('kept '+(wmeta(a.dataset.id)||{}).title,1);}});},
   dupboth(a){const k=a.dataset.k,g=dupGroups().find(x=>x.k===k);if(g){S.meta.dup={...(S.meta.dup||{}),[k]:g.ws.map(w=>w.id).sort().join('|')};stamp(S.meta);save();}const nx=dupGroups()[0];if(nx)dupSheet(nx.k);else closeSheet();},
@@ -1716,6 +1787,7 @@ const H={
   // import
   imode(a){readImpInputs();imp.mode=a.dataset.m;const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   itog(a){readImpInputs();const s=imp.sections[+a.dataset.i];s.on=!s.on;const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
+  iadv(){readImpInputs();imp.adv=!imp.adv;const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   isplit(a){readImpInputs();imp.split=a.dataset.v==='1';const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   iall(){readImpInputs();imp.sections.forEach(s=>s.on=true);const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   inone(){readImpInputs();imp.sections.forEach(s=>s.on=false);const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
@@ -1726,6 +1798,12 @@ const H={
     L.epubDir=dir;lsave();sheetErr('looking\u2026');
     try{dbxList=await dbxListEpubs(dir);dbxImpSheet(dbxList);}catch(e){dbxImpSheet(dbxList,String(e.message||e));}
   },
+  dbxall(){
+    const have=new Set(Object.values(S.books).filter(b=>b&&!b.deleted&&b.srcPath).map(b=>b.srcPath.toLowerCase()));
+    const items=(dbxList||[]).filter(e=>!have.has(e.lower)).map(e=>({name:e.name,src:e.lower,get:async()=>{const r=await api('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Dropbox-API-Arg':arg({path:e.lower})}});if(!r.ok)throw new Error('download '+r.status);return r.arrayBuffer();}}));
+    if(items.length)bulkImport(items);
+  },
+  dupnext(){const g=dupGroups()[0];if(g)dupSheet(g.k);else closeSheet();},
   async dbxget(a){
     const e=dbxList&&dbxList[+a.dataset.i];if(!e)return;
     openSheet(`<h2>import book</h2><p class="dim">downloading ${esc(e.name)}\u2026</p>`);
@@ -1811,7 +1889,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(
 document.addEventListener('change',e=>{
   if(e.target.id==='evetime'&&/^\d\d:\d\d$/.test(e.target.value)){S.meta.eve=e.target.value;stamp(S.meta);eveOpen=null;save();}
 });
-$('#epubfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)importFile(f);});
+$('#epubfile').addEventListener('change',e=>{const fs=[...(e.target.files||[])];e.target.value='';
+  if(fs.length===1)importFile(fs[0]);else if(fs.length>1)bulkImport(fs.map(f=>({name:f.name,get:()=>f.arrayBuffer()})));});
 $('#restorefile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>restoreText(String(r.result));r.readAsText(f);});
 document.addEventListener('keydown',e=>{
   if(BK&&sheet.hidden){
