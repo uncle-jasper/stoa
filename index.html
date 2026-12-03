@@ -224,12 +224,13 @@ const THEME_RE=THEME_WORDS.map(a=>new RegExp('\\b(?:'+a.join('|')+')','gi'));
 const strip=t=>t.replace(/<[^>]+>/g,' ');
 function themeScores(text){const n=Math.max(200,text.split(/\s+/).length);return THEME_RE.map(re=>Math.round((text.match(re)||[]).length*100000/n)/100);}
 const TS_V=1;
-function workTS(id){if(String(id).includes('~'))id=baseOf(id);const b=S.books[id];if(b&&b.ts)return b.ts;const c=L.tsc&&L.tsc[id];return c&&c.v===TS_V?c.s:null;}
+function workTS(id){if(String(id).includes('~')){const[b,a]=String(id).split('~'),bk=S.books[b];if(bk&&bk.pts&&bk.pts[a])return bk.pts[a];id=b;}const b=S.books[id];if(b&&b.ts)return b.ts;const c=L.tsc&&L.tsc[id];return c&&c.v===TS_V?c.s:null;}
 function themeMean(){const all=allWorks().map(w=>workTS(w.id)).filter(Boolean);if(!all.length)return null;return THEMES.map((_,i)=>all.reduce((a,x)=>a+x[i],0)/all.length);}
 function scoreWork(w){return themeScores(strip(w.sections.map(s=>s.p.join(' ')).join(' ')));}
 // does this work fit the theme: hand-tagged, or unusually strong on the theme's words
 function fitsTheme(id,th){
   if(!th)return false;if(th.works.includes(id))return true;
+  {const m0=wmeta(id),k=m0&&!m0.builtin&&canonOf(m0),c=k&&CANON.find(x=>x.k===k);if(c&&c.b&&th.works.includes(c.b))return true;}   // your edition of a hand-tagged work
   const ts=workTS(id),m=themeMean();if(!ts||!m)return false;const i=THEMES.indexOf(th);
   return ts[i]>=1.4*m[i];
 }
@@ -553,7 +554,7 @@ async function pickNext(){
     const pool=allWorks().filter(w=>w.local&&W(w.id).mode==='pool');
     if(!pool.length){R.cur=null;stamp(R);return;}
     let open=pool.filter(w=>!W(w.id).done);
-    if(!open.length){for(const w of pool)setW(w.id,{pos:[0,0],done:false});R.cycle=(R.cycle||0)+1;open=pool;}
+    if(!open.length){for(const w of pool)setW(w.id,{pos:[0,0],done:false,tseen:[]});R.cycle=(R.cycle||0)+1;open=pool;}
     let w=R.pin&&open.find(x=>x.id===R.pin);
     if(!w){
       const authors=[...new Set(open.map(x=>x.author))];
@@ -565,14 +566,23 @@ async function pickNext(){
       w=wpick(open.filter(x=>x.author===a).map(x=>({k:x,v:wt(x)})));
     }
     let work;try{work=await getWork(w.id);}catch(e){setW(w.id,{done:true});continue;}
-    const u=unitFrom(work,W(w.id).pos,T),ch=u?chunksOf(work,u.r,T):[];
+    const st=W(w.id),seen=st.tseen||[],th=themeFor(today());let u=null,tm=false;
+    // a book of short entries (or letters) leans to this month's theme: about half the time, an unread entry strong on it.
+    // entries read this way are skipped when the book reaches them in order, so it's still read through once.
+    if(th&&!R.pin&&entryish(work,w)&&Math.random()<0.5){const mean=themeMean();if(mean){
+      const hits=themedSections(work,w.id,THEMES.indexOf(th),mean).filter(h=>h.s>st.pos[0]&&!seen.includes(h.s)).slice(0,12);
+      if(hits.length){u=unitFrom(work,[pick(hits).s,0],T);tm=!!u;
+        if(u){let e=u.r[0]+1;while(e<u.r[2]&&!seen.includes(e))e++;if(e<u.r[2])u={r:[u.r[0],0,e,0],words:wordsIn(work,[u.r[0],0,e,0])};}}}}   // stop before an entry already read
+    if(!u){let pos=st.pos;for(let g=0;g<500;g++){u=unitFrom(work,pos,T);if(!u)break;const last=u.r[3]>0?u.r[2]:u.r[2]-1;let all=true;for(let q=u.r[0];q<=last;q++)if(!seen.includes(q)){all=false;break;}if(!all||!seen.length)break;pos=[u.r[2],u.r[3]];}}
+    const ch=u?chunksOf(work,u.r,T):[];
     if(!u||!ch.length){setW(w.id,{done:true});if(R.pin===w.id)R.pin=null;continue;}
-    R.cur={w:w.id,chunks:ch,i:0,label:labelFor(work,u.r)};
+    R.cur={w:w.id,chunks:ch,i:0,label:labelFor(work,u.r)};if(tm)R.cur.th=1;
     R.pin=null;R.last=w.author;R.recent=[w.author,...(R.recent||[]).filter(a=>a!==w.author)].slice(0,3);stamp(R);return;
   }
 }
 function setAside(){        // stop the current unit; its unread part becomes the next starting point
   const c=S.rot.cur;if(!c)return;
+  if(c.th){S.rot.cur=null;stamp(S.rot);return;}   // a themed entry taken out of order: the book's place stays put
   const ch=c.chunks[Math.min(c.i,c.chunks.length-1)];
   setW(c.w,{pos:[ch[0],ch[1]],done:false});
   S.rot.cur=null;stamp(S.rot);
@@ -706,6 +716,8 @@ function setMode(id,m){
 /* ---------- parts: one book that reads differently in different places ---------- */
 // short entries (Enchiridion, Meditations), pieces read whole in a day (a lecture, a letter), long works read over days
 const KIND={short:'short passages, a few at a time',piece:'pieces read whole in a day',long:'long, read over several days'};
+// books whose entries read well in any order: short entries, and letters
+function entryish(work,meta){const k=canonOf(meta);if(k&&(ENTRY_WORKS.includes(k)||k==='letters'))return true;return kindOf(work.sw.map(a=>a.reduce((x,y)=>x+y,0)).filter(n=>n>0),S.meta.target||1100)==='short';}
 function kindOf(ws,T){const s=[...ws].sort((a,b)=>a-b),med=s[Math.floor(s.length/2)]||0;return med<450?'short':med>1.3*T?'long':'piece';}
 
 function suggestParts(sections,T,author){
@@ -792,7 +804,7 @@ async function _ensure(){
     const c0=S.rot.cur;
     if(!c0||!wmeta(c0.w)||!wmeta(c0.w).local||W(c0.w).mode!=='pool'||c0.i>=c0.chunks.length){if(c0)setAside();await pickNext();}
     const c=S.rot.cur;
-    d.reading=c?{w:c.w,r:c.chunks[c.i],n:c.i+1,of:c.chunks.length,label:c.label}:null;ch=true;
+    d.reading=c?{w:c.w,r:c.chunks[c.i],n:c.i+1,of:c.chunks.length,label:c.label,...(c.th?{th:1}:{})}:null;ch=true;
   }
   if(!d.done){
     d.passages=d.passages||{};
@@ -815,7 +827,8 @@ function markDone(){
     c.i++;
     if(c.i>=c.chunks.length){
       const last=c.chunks[c.chunks.length-1],m=wmeta(c.w),n=m?m.sections:0;
-      setW(c.w,{pos:[last[2],last[3]],done:n>0&&last[2]>=n});S.rot.cur=null;
+      if(c.th){const st=W(c.w),add=[];for(let q=c.chunks[0][0];q<=(last[3]>0?last[2]:last[2]-1);q++)add.push(q);setW(c.w,{tseen:[...new Set([...(st.tseen||[]),...add])]});}
+      else setW(c.w,{pos:[last[2],last[3]],done:n>0&&last[2]>=n});S.rot.cur=null;
     }
     stamp(S.rot);
   }
@@ -900,7 +913,7 @@ function vToday(){
   }else{
     const m=wmeta(rd.w),w=m&&m.local?need(rd.w):null;
     const est=w?' \u00B7 ~'+mins(wordsIn(w,rd.r))+' min':'';
-    h+=`<div class="lbl"><span style="text-align:left">read <button class="link" data-act="reader" style="padding:0 0 0 10px" aria-label="reading settings">Aa</button></span><span>${rd.of>1?'day '+rd.n+' of '+rd.of:'one sitting'}${est}</span></div>`;
+    h+=`<div class="lbl"><span style="text-align:left">read <button class="link" data-act="reader" style="padding:0 0 0 10px" aria-label="reading settings">Aa</button></span><span>${rd.th&&themeFor(t)?'on '+esc(themeFor(t).name)+' \u00B7 ':''}${rd.of>1?'day '+rd.n+' of '+rd.of:'one sitting'}${est}</span></div>`;
     if(!m)h+='<p class="dim">that book is no longer in your library.</p>';
     else{
       h+=`<h1 class="wt">${esc(m.title)}</h1>${rd.label?`<div class="wsub">${esc(rd.label)}</div>`:''}<div class="by">${byline(m)}</div>`;
@@ -1925,7 +1938,7 @@ const H={
     save();ensureToday().then(()=>{sheet.hidden=true;sheet.innerHTML='';view='today';render();scrollTo(0,0);});
   },
   wreset(a){confirmSheet('start this work again from the beginning?','wresetyes',`data-id="${esc(a.dataset.id)}"`,'yes, restart');},
-  wresetyes(a){const id=a.dataset.id;setW(id,{pos:[0,0],ppos:[0,0],done:false});if(S.rot.cur&&S.rot.cur.w===id){S.rot.cur=null;stamp(S.rot);}save();workSheet(id);},
+  wresetyes(a){const id=a.dataset.id;setW(id,{pos:[0,0],ppos:[0,0],done:false,tseen:[]});if(S.rot.cur&&S.rot.cur.w===id){S.rot.cur=null;stamp(S.rot);}save();workSheet(id);},
   wfrom(a){
     const id=a.dataset.id,s=+($('#w-from')||{}).value||0;
     if(W(id).mode==='passage'){setW(id,{ppos:[s,0]});save();flash('passages continue from there');return workSheet(id);}
@@ -2189,7 +2202,13 @@ if(D.refresh&&D.joined===undefined){D.joined=1;dsave();}   // connected before t
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   // score the built-in works against the themes once (cached on this device)
   setTimeout(async()=>{L.tsc=L.tsc||{};for(const b of BUILTIN){const c=L.tsc[b.id];if(c&&c.v===TS_V)continue;try{const keep=cache.has(b.id),w=await getWork(b.id);L.tsc[b.id]={v:TS_V,s:scoreWork(w)};if(!keep&&!(S.rot.cur&&S.rot.cur.w===b.id))cache.delete(b.id);lsave();}catch(e){}await new Promise(r=>setTimeout(r,30));}
-    for(const b of Object.values(S.books))if(b&&!b.deleted&&!b.ts&&localBooks.has(b.id)){try{const w=await getWork(b.id);S.books[b.id]=stamp({...b,ts:scoreWork(w)});save();}catch(e){}}},2500);
+    for(const b of Object.values(S.books))if(b&&!b.deleted&&localBooks.has(b.id)){
+      // the whole book, and each part on its own (the Handbook can fit a month the Discourses don't)
+      const pk=(b.parts||[]).length>1?b.parts.map(x=>x.a+'-'+x.b).join(','):'';
+      if(b.ts&&(b.ptk||'')===pk)continue;
+      try{const w=await getWork(b.id),n={...b,ts:b.ts||scoreWork(w),ptk:pk};
+        if(pk){n.pts={};for(const x of b.parts)n.pts[x.a]=themeScores(strip(w.sections.slice(x.a,x.b).map(q=>q.p.join(' ')).join(' ')));}else delete n.pts;
+        S.books[b.id]=stamp(n);save();}catch(e){}}},2500);
   // keep the whole built-in library available offline
   if('caches' in window)setTimeout(async()=>{for(const b of BUILTIN){try{const u='texts/'+b.id+'.json';if(!(await caches.match(u,{ignoreSearch:true})))await fetch(u);}catch(e){}}},4000);
 })();
