@@ -625,6 +625,55 @@ async function fixDated(){
   if(ch)save();
 }
 
+/* ---------- the stoic canon: which work is which, whatever the edition calls it ---------- */
+// author pattern, title patterns, and the built-in text it matches. used to spot the same work twice (say, two translations).
+const CANON=[
+  {k:'meditations',n:'Meditations',a:/marcus|aurelius/i,t:/meditations|to himself|ta eis heauton/i,b:'meditations'},
+  {k:'enchiridion',n:'the Enchiridion (Handbook)',a:/epictetus|arrian/i,t:/enchiridion|handbook|manual/i,b:'enchiridion'},
+  {k:'discourses',n:'the Discourses',a:/epictetus|arrian/i,t:/discourses|dissertationes/i,b:'discourses'},
+  {k:'ep-fragments',n:'Epictetus\u2019s Fragments',a:/epictetus/i,t:/^fragments\b|\bfragments$/i,b:'fragments'},
+  {k:'letters',n:'Seneca\u2019s Letters',a:/seneca/i,t:/letters|epistulae|epistles|moral (letters|epistles)/i,b:'letters'},
+  {k:'shortness',n:'On the Shortness of Life',a:/seneca/i,t:/shortness of life|brevity of life|brevitate/i,b:'shortness'},
+  {k:'happy-life',n:'On the Happy Life',a:/seneca/i,t:/happy life|vita beata/i,b:'happy-life'},
+  {k:'tranquillity',n:'On Peace of Mind',a:/seneca/i,t:/tranquill?ity|peace of mind|tranquillitate/i,b:'peace-of-mind'},
+  {k:'providence',n:'On Providence',a:/seneca/i,t:/providence|providentia/i,b:'providence'},
+  {k:'firmness',n:'On the Firmness of the Wise Person',a:/seneca/i,t:/firmness|constancy|constantia/i,b:'firmness'},
+  {k:'leisure',n:'On Leisure',a:/seneca/i,t:/leisure|otio/i,b:'leisure'},
+  {k:'anger',n:'On Anger',a:/seneca/i,t:/\banger\b|de ira/i,b:'anger'},
+  {k:'clemency',n:'On Clemency',a:/seneca/i,t:/clemency|mercy|clementia/i,b:'clemency'},
+  {k:'benefits',n:'On Benefits',a:/seneca/i,t:/benefits|beneficiis/i,b:'benefits'},
+  {k:'marcia',n:'Consolation to Marcia',a:/seneca/i,t:/marcia/i,b:'marcia'},
+  {k:'helvia',n:'Consolation to Helvia',a:/seneca/i,t:/helvia/i,b:'helvia'},
+  {k:'polybius',n:'Consolation to Polybius',a:/seneca/i,t:/polybius/i,b:'polybius'},
+  {k:'tusculan',n:'the Tusculan Disputations',a:/cicero|tully/i,t:/tusculan/i,b:'tusculan'},
+  {k:'musonius',n:'Musonius Rufus\u2019s Lectures',a:/musonius/i,t:/lectures|sayings|fragments|discourses|.*/i},
+  {k:'daily-stoic',n:'The Daily Stoic',a:/holiday|hanselman/i,t:/daily stoic/i}
+];
+function canonOf(w){
+  if(w.builtin){const c=CANON.find(x=>x.b===w.id);return c?c.k:null;}
+  const tries=w.part?[w.part.t,(S.books[w.book]||{}).title||'']:[w.title];
+  for(const tt of tries)for(const c of CANON)if(c.a.test(w.author||'')&&c.t.test(tt||''))return c.k;
+  return null;
+}
+// groups of two or more works in use that are the same work, which you haven't already settled
+function dupGroups(){
+  const g={};for(const w of allWorks()){if(W(w.id).mode==='off'||!w.local)continue;const k=canonOf(w);if(k)(g[k]=g[k]||[]).push(w);}
+  const seen=S.meta.dup||{};
+  return Object.entries(g).filter(([k,ws])=>ws.length>1&&seen[k]!==ws.map(w=>w.id).sort().join('|')).map(([k,ws])=>({k,ws,name:(CANON.find(c=>c.k===k)||{}).n||k}));
+}
+function dupSheet(k){
+  const g=dupGroups().find(x=>x.k===k);if(!g)return closeSheet();
+  openSheet(`<h2>${esc(g.name)}, twice</h2><p class="dim small">your library has ${g.ws.length} versions of ${esc(g.name)}. which should come up in your readings? the others are switched off, not deleted, so you can change your mind in the library.</p>
+${g.ws.map(w=>`<div class="chk" style="border-bottom:1px solid var(--faint);align-items:center"><span style="flex:1"><span style="color:var(--txt)">${esc(w.title)}</span><br><span class="dim small">${w.tr?'tr. '+esc(w.tr)+' \u00B7 ':''}${Math.round(w.words/1000)}k words \u00B7 ${w.builtin?'built in':'yours'}</span></span><button class="link go" data-act="dupkeep" data-k="${esc(k)}" data-id="${esc(w.id)}">keep this</button></div>`).join('')}
+<div class="btns"><button data-act="dupboth" data-k="${esc(k)}">keep all of them</button><button data-act="close">later</button></div>`);
+}
+function setMode(id,m){
+  setW(id,{mode:m});if(m!=='pool'&&S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
+  const t=today(),d=S.days[t];
+  if(d&&!d.done){const n=clone(d);if(m!=='passage'&&n.passages)delete n.passages[id];if(m!=='pool'&&n.reading&&n.reading.w===id){if(S.rot.cur&&S.rot.cur.w===id)setAside();n.reading=null;}S.days[t]=stamp(n);}
+  else if(m!=='pool'&&S.rot.cur&&S.rot.cur.w===id)setAside();
+}
+
 /* ---------- parts: one book that reads differently in different places ---------- */
 // short entries (Enchiridion, Meditations), pieces read whole in a day (a lecture, a letter), long works read over days
 const KIND={short:'short passages, a few at a time',piece:'pieces read whole in a day',long:'long, read over several days'};
@@ -872,6 +921,7 @@ function vLibrary(){
   else h+='<div class="dim small">nothing in progress. the next reading is picked at random.</div>';
   if(S.rot.pin&&wmeta(S.rot.pin))h+=`<div class="small" style="margin-top:10px">up next: ${esc(wmeta(S.rot.pin).title)} <button class="link" data-act="unpin">\u00B7 clear</button></div>`;
   h+=`<div class="btns" style="margin-top:14px"><button data-act="import">+ import epub</button>${D.refresh?'<button data-act="dbximp">+ import from dropbox</button>':''}</div></div>`;
+  for(const g of dupGroups())h+=`<p class="small" style="margin:14px 0 0">${esc(g.name)} is in your library ${g.ws.length===2?'twice':g.ws.length+' times'}. <button class="link" data-act="dups" data-k="${esc(g.k)}" style="color:var(--fg)">choose which to read \u2192</button></p>`;
   const authors=[...new Set(ws.map(w=>w.author))];
   for(const a of authors){
     h+=`<div class="sh2">${esc(a)}</div>`;
@@ -1428,7 +1478,12 @@ async function parseEpub(buf){
     for(const d of docs)splitDoc(d.bl.filter(b=>b.mark===undefined),toc[d.href],sections);
   }
   sections.forEach((s,i)=>{if(!s.t)s.t='section '+(i+1);});
-  return{title:md('title'),author:md('creator'),sections};
+  const people=[...opf.getElementsByTagNameNS('*','creator'),...opf.getElementsByTagNameNS('*','contributor')].map(el=>{
+    let role=(el.getAttribute('opf:role')||el.getAttributeNS('http://www.idpf.org/2007/opf','role')||el.getAttribute('role')||'').toLowerCase();
+    const id=el.getAttribute('id');if(!role&&id)for(const m of opf.getElementsByTagNameNS('*','meta'))if(m.getAttribute('refines')==='#'+id&&m.getAttribute('property')==='role')role=m.textContent.trim().toLowerCase();
+    return{name:el.textContent.replace(/\s+/g,' ').trim(),role,creator:el.localName==='creator'};});
+  const aut=people.find(x=>x.creator&&(!x.role||x.role==='aut')),trl=people.find(x=>x.role==='trl');
+  return{title:md('title'),author:aut?aut.name:md('creator'),tr:trl?trl.name:'',sections};
 }
 const FRONT=/^(front matter|cover|title ?page|half ?title|copyright|contents|table of contents|dedication|epigraph|acknowledg|index|notes?\b|endnotes|footnotes|bibliography|further reading|works cited|references|about the (author|translator|publisher|editor)|also by|other books|praise for|colophon|imprint|glossary|abbreviations|list of|maps?\b|illustrations|credits|newsletter|sign up|copyright page|uncopyright|introduction|preface|foreword|translator.s (note|preface|introduction)|a note on|note on the|a word on|chronology|suggestions for further|timeline)/i;
 let imp=null;
@@ -1463,7 +1518,7 @@ async function importFile(f,srcPath){
   try{
     const p=await parseEpub(await f.arrayBuffer());
     if(!p.sections.length)throw new Error('no readable text found in that epub');
-    imp={title:p.title||f.name.replace(/\.epub$/i,''),author:p.author,tr:'',mode:'pool',srcPath:srcPath||'',
+    imp={title:p.title||f.name.replace(/\.epub$/i,''),author:p.author,tr:p.tr||'',mode:'pool',srcPath:srcPath||'',
       sections:p.sections.map(s=>{const words=s.p.reduce((a,x)=>a+wcount(x),0);return{...s,words,on:!(FRONT.test(s.t.trim())||words<40)};})};
     // a book of dated entries (a page a day): suggest it as a daily passage that follows the calendar
     const dated=dateIndex({sections:imp.sections.filter(x=>x.on)}).size;
@@ -1483,6 +1538,7 @@ async function saveImport(){
   setW(id,{mode:imp.mode==='passage'?'passage':'pool',byDate:!!(imp.byDate&&imp.mode==='passage'),dck:2});
   if(imp.mode!=='passage'&&imp.split!==false){const ps=suggestParts(secs,S.meta.target||1100);if(ps)splitBook(id,ps);}
   imp=null;save();closeSheet();view='library';render();flash('added to your library',1);
+  {const g=dupGroups()[0];if(g)dupSheet(g.k);}
   if(D.refresh)sync();
 }
 
@@ -1642,6 +1698,9 @@ const H={
   },
   async bsplit(a){const id=a.dataset.id;let w;try{w=await getWork(id);}catch(e){return;}const ps=suggestParts(w.sections,S.meta.target||1100);if(!ps)return;
     splitBook(id,ps);save();closeSheet();flash('split into '+ps.length+' parts',1);},
+  dupkeep(a){const k=a.dataset.k,g=dupGroups().find(x=>x.k===k);if(!g)return closeSheet();for(const w of g.ws)if(w.id!==a.dataset.id)setMode(w.id,'off');save();ensureToday().then(()=>{const nx=dupGroups()[0];if(nx)dupSheet(nx.k);else{closeSheet();flash('kept '+(wmeta(a.dataset.id)||{}).title,1);}});},
+  dupboth(a){const k=a.dataset.k,g=dupGroups().find(x=>x.k===k);if(g){S.meta.dup={...(S.meta.dup||{}),[k]:g.ws.map(w=>w.id).sort().join('|')};stamp(S.meta);save();}const nx=dupGroups()[0];if(nx)dupSheet(nx.k);else closeSheet();},
+  dups(a){dupSheet(a.dataset.k);},
   bjoin(a){joinBook(a.dataset.id);save();closeSheet();flash('joined into one book',1);},
   bsave(a){const pid=a.dataset.id,id=baseOf(pid),b=S.books[id];if(!b)return;const title=$('#b-title').value.trim();if(!title)return sheetErr('give it a title');
     S.books[id]=stamp({...b,title,author:$('#b-author').value.trim()||'unknown',tr:$('#b-tr').value.trim()});for(const k of [...cache.keys()])if(baseOf(k)===id)cache.delete(k);save();flash('saved');workSheet(pid);},
