@@ -15,7 +15,7 @@
 <title>stoa</title>
 <script>try{if(JSON.parse(localStorage.getItem('stoa_local')||'{}').theme==='light')document.documentElement.dataset.theme='light';}catch(e){}</script>
 <style>
-:root{--bg:#0c0c0c;--fg:#cfcfcf;--dim:#707070;--faint:#262626;--line:#3a3a3a;--hi:#5a5a5a;--txt:#d6d2ca;--green:#86c98a;--red:#a26a6a;--sel:rgba(134,201,138,.25);--rs:19px;color-scheme:dark;
+:root{--bg:#0c0c0c;--fg:#cfcfcf;--dim:#707070;--faint:#262626;--line:#3a3a3a;--hi:#5a5a5a;--txt:#d6d2ca;--green:#86c98a;--red:#a26a6a;--sel:rgba(134,201,138,.25);--rs:19px;--lh:1.62;--mw:34em;--side:20px;--align:left;color-scheme:dark;
   --mono:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
   --serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
 :root[data-theme=light]{--bg:#f6f3ec;--fg:#2b2a27;--dim:#8b877e;--faint:#e3ded3;--line:#cbc5b8;--hi:#9d978a;--txt:#24211c;--green:#3f7d46;--red:#a04848;--sel:rgba(63,125,70,.2);color-scheme:light}
@@ -25,7 +25,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 var(--mono);-w
 ::selection{background:var(--sel)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:1px solid var(--dim);outline-offset:2px}
-#app{max-width:640px;margin:0 auto;padding:20px 20px 90px}
+#app{max-width:calc(var(--appw,600px) + 2 * var(--side,20px));margin:0 auto;padding:20px var(--side,20px) 90px}
 .brand{font-size:12px;color:var(--dim);margin-bottom:16px;display:flex;justify-content:space-between;align-items:baseline}
 .brand b{color:var(--fg);font-weight:500;font-size:15px}
 .top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--dim);margin-bottom:28px;gap:10px}
@@ -45,7 +45,7 @@ p{margin:0 0 12px}
 .wt{font-family:var(--serif);font-weight:400;font-size:calc(var(--rs) * 1.35);line-height:1.25;margin:0 0 4px;color:var(--txt)}
 .wsub{font-family:var(--serif);font-style:italic;font-size:calc(var(--rs) * .95);color:var(--txt);opacity:.85;margin-bottom:4px}
 .by{font-size:12px;color:var(--dim);margin-bottom:22px}
-.text{font-family:var(--serif);font-size:var(--rs);line-height:1.62;color:var(--txt);max-width:34em;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.text{font-family:var(--serif);font-size:var(--rs);line-height:var(--lh,1.62);color:var(--txt);max-width:var(--mw,34em);text-align:var(--align,left);hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
 .text p{margin:0 0 .85em}
 .text blockquote{margin:0 0 .85em 1.4em;font-style:italic}
 .text blockquote i{font-style:normal}
@@ -54,7 +54,7 @@ p{margin:0 0 12px}
 .text h5{font-size:.9em;font-weight:600;margin:1.4em 0 .6em}
 .row{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:14px}
 .pn{font-family:var(--serif);font-weight:400;font-size:calc(var(--rs) * 1.2);margin:0 0 4px;color:var(--txt)}
-.pt{font-family:var(--serif);font-size:calc(var(--rs) * .9);line-height:1.58;color:var(--txt);max-width:34em;margin:0 0 14px}
+.pt{font-family:var(--serif);font-size:calc(var(--rs) * .9);line-height:1.58;color:var(--txt);max-width:var(--mw,34em);margin:0 0 14px}
 .ph{font-size:11px;color:var(--dim);margin:0 0 4px;letter-spacing:.04em}
 .donebtn{display:block;width:100%;border:1px solid var(--line);border-radius:2px;padding:20px 18px;font-size:15px;text-align:center;margin:6px 0 4px;user-select:none;-webkit-user-select:none}
 .donebtn.on{color:var(--green);border-color:var(--green)}
@@ -98,7 +98,7 @@ p{margin:0 0 12px}
 .stat{display:flex;gap:28px;margin:20px 0 0;font-size:12px;color:var(--dim)}
 .stat b{display:block;font-weight:400;font-size:22px;color:var(--fg)}
 /* sheet */
-#sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(24px + env(safe-area-inset-top)) 20px calc(60px + env(safe-area-inset-bottom));z-index:5}
+#sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(24px + env(safe-area-inset-top)) var(--side,20px) calc(60px + env(safe-area-inset-bottom));z-index:5}
 #sheet[hidden]{display:none}
 #sheet .in{max-width:640px;margin:0 auto}
 h2{font-size:14px;font-weight:500;margin:0 0 20px}
@@ -139,7 +139,7 @@ body.playing #msg{bottom:calc(150px + env(safe-area-inset-bottom))}
 #msg.ok{color:var(--green)}
 #msg.bad{color:var(--red)}
 @media (hover:hover) and (pointer:fine){
-#app{padding:16px 20px 60px}
+#app{padding:16px var(--side,20px) 60px}
 .donebtn{padding:14px}
 .wrow{padding:9px 0}
 .cell{min-height:40px}
@@ -162,11 +162,29 @@ body.playing #msg{bottom:calc(150px + env(safe-area-inset-bottom))}
 /* ---------- constants ---------- */
 const KEY='stoa_state_v1',DKEY='stoa_dbx',LKEY='stoa_local';
 const DOW=['sun','mon','tue','wed','thu','fri','sat'];
+const MON_L=['january','february','march','april','may','june','july','august','september','october','november','december'];
 const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const REDIRECT=location.origin+location.pathname;
 const LENGTHS=[[700,'~4 min'],[1100,'~6 min'],[1600,'~9 min']];
 const MAX_DAYS=12,PRACTICE_MIN=5;   // a run never ties up the rotation longer than this; practice time for the session estimate
 const WPM=180,MIN_W=200;
+/* monthly themes: a loose year in three parts (perception, action, will). cards and works that fit get preference. */
+const THEMES=[
+ {name:'clarity',part:'perception',blurb:'See what matters and what doesn\u2019t. Start the year by sorting your attention.',cards:['control','morning','onething','plain','present'],works:['peace-of-mind','enchiridion']},
+ {name:'the passions',part:'perception',blurb:'Anger, fear, craving and grief: how they arise, and how a judgment sits underneath each one.',cards:['delay','judgment','insult','citadel'],works:['anger','tusculan']},
+ {name:'awareness',part:'perception',blurb:'Notice yourself: your habits, your words, where your mind goes when no one is watching.',cards:['present','witness','silence','morning'],works:['leisure','peace-of-mind']},
+ {name:'seeing clearly',part:'perception',blurb:'Strip away the story. See things as they are, not as fear or pride paints them.',cards:['judgment','plain','handles','above'],works:['discourses','enchiridion']},
+ {name:'right action',part:'action',blurb:'Philosophy as something you do. Act well in the next small thing in front of you.',cards:['roles','witness','reserve','circles'],works:['happy-life','benefits']},
+ {name:'obstacles',part:'action',blurb:'The impediment to action advances action. Meet problems as material to work with.',cards:['premeditatio','handles','reserve','amorfati'],works:['providence','firmness']},
+ {name:'duty',part:'action',blurb:'What your roles ask of you, and what you owe the people around you.',cards:['roles','circles','sympatheia'],works:['discourses','clemency']},
+ {name:'practicality',part:'action',blurb:'Less theory, more use. What works, today, with what you actually have.',cards:['reserve','control','onething','discomfort'],works:['letters','fragments']},
+ {name:'resilience',part:'will',blurb:'Hardship as training. Build the steadiness to carry what can\u2019t be avoided.',cards:['discomfort','premeditatio','citadel','insult'],works:['firmness','providence','tusculan']},
+ {name:'virtue and kindness',part:'will',blurb:'Goodness toward others as the point of it all, not an extra.',cards:['circles','sympatheia','silence','handles'],works:['clemency','benefits','happy-life']},
+ {name:'acceptance',part:'will',blurb:'Want what happens. Let go of what was only ever on loan.',cards:['amorfati','loan','control','reserve'],works:['helvia','polybius','providence']},
+ {name:'mortality',part:'will',blurb:'End the year remembering that it ends. Time is the one thing that is truly yours.',cards:['mori','negviz','loan','above','present'],works:['shortness','marcia','tusculan']}
+];
+const themeOn=()=>S.meta.themes!==false;
+const themeFor=t=>themeOn()?THEMES[parseD(t).getMonth()]:null;
 const EVE=['What did I do well today?','Where did I fall short?','What will I do differently tomorrow?'];
 
 /* practice cards: written for stoa. sources are references only. */
@@ -327,7 +345,7 @@ function norm(o){
 }
 let S;try{S=norm(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){S=blank();}
 let L;try{L=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){L={};}
-L.up=L.up||{};L.size=L.size||19;L.pe=L.pe||{};L.pp=L.pp||{};
+L.up=L.up||{};L.size=L.size||19;L.font=L.font||'iowan';L.lh=L.lh||1.62;L.width=L.width||'medium';L.margin=L.margin||'normal';L.align=L.align||'left';L.pe=L.pe||{};L.pp=L.pp||{};
 const lsave=()=>localStorage.setItem(LKEY,JSON.stringify(L));
 let D;try{D=JSON.parse(localStorage.getItem(DKEY)||'{}');}catch(e){D={};}
 const dsave=()=>localStorage.setItem(DKEY,JSON.stringify(D));
@@ -335,9 +353,27 @@ let syncT=null;
 function save(){localStorage.setItem(KEY,JSON.stringify(S));if(D.refresh){clearTimeout(syncT);syncT=setTimeout(()=>sync(),1500);}}
 const newer=(x,y)=>!x?y:!y?x:((y.updatedAt||0)>(x.updatedAt||0)?y:x);
 const mergeMap=(a,b)=>{const o={};for(const k of new Set([...Object.keys(a||{}),...Object.keys(b||{})]))o[k]=newer((a||{})[k],(b||{})[k]);return o;};
-const merge=(a,b)=>{const o={};for(const k of MAPS)o[k]=mergeMap(a[k],b[k]);for(const k of ONE)o[k]=newer(a[k],b[k]);return o;};
+// days merge field by field: a newer record only overrides what it actually set
+function mergeDay(x,y){
+  if(!x||!y)return x||y;
+  const[o,n]=(y.updatedAt||0)>(x.updatedAt||0)?[x,y]:[y,x],r={...o,...n};
+  for(const k of Object.keys(o))if(n[k]===undefined)r[k]=o[k];
+  r.passages={...(o.passages||{}),...(n.passages||{})};
+  return r;
+}
+const merge=(a,b)=>{const o={};for(const k of MAPS)o[k]=mergeMap(a[k],b[k]);
+  const dd={};for(const k of new Set([...Object.keys(a.days||{}),...Object.keys(b.days||{})]))dd[k]=mergeDay((a.days||{})[k],(b.days||{})[k]);o.days=dd;
+  for(const k of ONE)o[k]=newer(a[k],b[k]);return o;};
 
+const FONTS={iowan:["Iowan","'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif"],charter:["Charter","Charter,'Bitstream Charter','Iowan Old Style',Georgia,serif"],palatino:["Palatino","Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif"],georgia:["Georgia","Georgia,'Times New Roman',serif"],newyork:["New York","ui-serif,'New York','Iowan Old Style',Georgia,serif"],sans:["Sans","-apple-system,system-ui,'Helvetica Neue',Arial,sans-serif"]};
+const WIDTHS={narrow:['narrow','28em'],medium:['medium','34em'],wide:['wide','100%']};
+const MARGINS={slim:['slim','12px'],normal:['normal','20px'],wide:['wide','36px']};
+const LHS=[[1.45,'tight'],[1.62,'normal'],[1.8,'loose']];
 function applyLook(){
+  const r=document.documentElement.style;
+  r.setProperty('--serif',(FONTS[L.font]||FONTS.iowan)[1]);r.setProperty('--lh',L.lh);
+  r.setProperty('--mw',(WIDTHS[L.width]||WIDTHS.medium)[1]);r.setProperty('--side',(MARGINS[L.margin]||MARGINS.normal)[1]);
+  r.setProperty('--align',L.align==='justify'?'justify':'left');r.setProperty('--appw',L.width==='wide'?'820px':'600px');
   document.documentElement.dataset.theme=L.theme==='light'?'light':'dark';
   document.documentElement.style.setProperty('--rs',L.size+'px');
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=L.theme==='light'?'#f6f3ec':'#0c0c0c';
@@ -449,7 +485,10 @@ async function pickNext(){
       const authors=[...new Set(open.map(x=>x.author))];
       const recent=R.recent||(R.last?[R.last]:[]);
       let as=authors.filter(a=>!recent.slice(0,2).includes(a));if(!as.length)as=authors.filter(a=>a!==recent[0]);if(!as.length)as=authors;
-      const a=pick(as);w=pick(open.filter(x=>x.author===a));
+      // works that fit this month's theme are about three times as likely
+      const th=themeFor(today()),wt=x=>th&&th.works.includes(x.id)?3:1,wpick=list=>{let n=Math.random()*list.reduce((a,x)=>a+x.v,0);for(const x of list){n-=x.v;if(n<=0)return x.k;}return list[list.length-1].k;};
+      const a=wpick(as.map(au=>({k:au,v:Math.max(...open.filter(x=>x.author===au).map(wt))})));
+      w=wpick(open.filter(x=>x.author===a).map(x=>({k:x,v:wt(x)})));
     }
     let work;try{work=await getWork(w.id);}catch(e){setW(w.id,{done:true});continue;}
     const u=unitFrom(work,W(w.id).pos,T),ch=u?chunksOf(work,u.r,T):[];
@@ -464,9 +503,15 @@ function setAside(){        // stop the current unit; its unread part becomes th
   setW(c.w,{pos:[ch[0],ch[1]],done:false});
   S.rot.cur=null;stamp(S.rot);
 }
+// sections titled with a date ("January 1st", "March 14") map to that day of the year
+function dateIndex(w){
+  if(w.di)return w.di;const m=new Map(),re=new RegExp('\\b('+MON_L.join('|')+')\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b','i');
+  w.sections.forEach((s,i)=>{const x=re.exec(s.t||'');if(x){const k=(MON_L.indexOf(x[1].toLowerCase())+1)+'-'+(+x[2]);if(!m.has(k))m.set(k,i);}});
+  return w.di=m;
+}
 function passageRange(w,id,t){
   const st=W(id),n=w.sections.length;if(!n)return null;
-  if(st.byDate){const s=(dayOfYear(t)-1)%n;return[s,0,s+1,0];}
+  if(st.byDate){const di=dateIndex(w),dt=parseD(t),s=di.size>=200?di.get((dt.getMonth()+1)+'-'+dt.getDate()):undefined;const ix=s!==undefined?s:(dayOfYear(t)-1)%n;return[ix,0,ix+1,0];}
   let[s,p]=st.ppos||[0,0];
   if(s<n&&p>=w.sections[s].p.length){s++;p=0;}
   if(s>=n){s=0;p=0;}
@@ -487,6 +532,13 @@ const cardBy=id=>cardList().find(c=>c.id===id);
 function nextPractice(t,ignoreHold,avoid){
   const P=S.prac,ids=cardList().filter(c=>!c.off).map(c=>c.id);if(!ids.length)return null;
   if(!ignoreHold&&P.hold&&P.hold.until>=t&&ids.includes(P.hold.id))return P.hold.id;
+  // most days, a card from this month's theme (not one used in the last few days)
+  const th=themeFor(t);
+  if(th&&Math.random()<0.7){
+    const recent=new Set();for(let k=1;k<=4;k++){const d=S.days[addDays(t,-k)];if(d&&d.practice)recent.add(d.practice);}
+    const opts=th.cards.filter(id=>ids.includes(id)&&id!==avoid&&!recent.has(id));
+    if(opts.length)return pick(opts);
+  }
   let order=(P.order||[]).filter(id=>ids.includes(id));
   for(const id of shuffle(ids))if(!order.includes(id))order.push(id);
   let i=P.i||0;
@@ -500,8 +552,8 @@ function nextPractice(t,ignoreHold,avoid){
 }
 
 /* ---------- today ---------- */
-let ensuring=null;
-function ensureToday(){if(!ensuring)ensuring=_ensure().finally(()=>{ensuring=null;});return ensuring;}
+let ensuring=null,booted=false;
+function ensureToday(){if(!booted)return Promise.resolve();if(!ensuring)ensuring=_ensure().finally(()=>{ensuring=null;});return ensuring;}
 async function _ensure(){
   const t=today(),old=S.days[t],d=old?clone(old):{};let ch=false;
   if(!d.done&&!d.reading&&BUILTIN.length+localBooks.size>0){
@@ -544,7 +596,7 @@ function undoDone(){
     S.rot={...d.undo.rot};stamp(S.rot);
     for(const[k,v]of Object.entries(d.undo.works||{})){S.works[k]=v?stamp({...v}):stamp({...WDEF});}
   }
-  d.done=false;delete d.undo;delete d.undoAt;
+  d.done=false;d.undo=null;d.undoAt=null;
   S.days[t]=stamp(d);save();
 }
 function streak(){
@@ -585,14 +637,17 @@ function softRender(){if(sheet.hidden&&!selActive)render();}
 
 function vToday(){
   const t=today(),d=S.days[t];
-  if(!d||(!d.practice&&cardList().some(c=>!c.off))||(!d.done&&!d.reading&&BUILTIN.length)){
+  const missingP=d&&!d.done&&allWorks().some(w=>w.local&&W(w.id).mode==='passage'&&!(d.passages||{})[w.id]);
+  if(booted&&(!d||missingP||(!d.practice&&cardList().some(c=>!c.off))||(!d.done&&!d.reading&&BUILTIN.length))){
     ensureToday().then(()=>softRender());
-    if(!d)return '<p class="dim">\u2026</p>';
   }
+  if(!d)return '<p class="dim">\u2026</p>';
   let h='',est=c0=>c0;
   {let m=0,ok=true;const add=(id,r)=>{const w=cache.get(id);if(w)m+=wordsIn(w,r);else ok=false;};
    if(d.reading)add(d.reading.w,d.reading.r);for(const[id,r]of Object.entries(d.passages||{}))if(W(id).mode==='passage')add(id,r);
-   if(ok&&!d.done)h+=`<p class="dim small" style="margin:-14px 0 22px">about ${mins(m)+(d.practice?PRACTICE_MIN:0)} minutes today</p>`;}
+   const th=themeFor(t);
+   if(th)h+=`<p class="dim small" style="margin:-14px 0 ${ok&&!d.done?4:22}px">${MON_L[parseD(t).getMonth()]}: <button class="link" data-act="theme1" style="padding:0;color:var(--fg)">${th.name}</button> \u00B7 the discipline of ${th.part}</p>`;
+   if(ok&&!d.done)h+=`<p class="dim small" style="margin:${th?0:-14}px 0 22px">about ${mins(m)+(d.practice?PRACTICE_MIN:0)} minutes today</p>`;}
   // passages
   for(const[id,r]of Object.entries(d.passages||{})){
     const m=wmeta(id);if(!m||W(id).mode!=='passage')continue;
@@ -610,7 +665,7 @@ function vToday(){
   }else{
     const m=wmeta(rd.w),w=m&&m.local?need(rd.w):null;
     const est=w?' \u00B7 ~'+mins(wordsIn(w,rd.r))+' min':'';
-    h+=`<div class="lbl">read<span>${rd.of>1?'day '+rd.n+' of '+rd.of:'one sitting'}${est}</span></div>`;
+    h+=`<div class="lbl"><span style="text-align:left">read <button class="link" data-act="reader" style="padding:0 0 0 10px" aria-label="reading settings">Aa</button></span><span>${rd.of>1?'day '+rd.n+' of '+rd.of:'one sitting'}${est}</span></div>`;
     if(!m)h+='<p class="dim">that book is no longer in your library.</p>';
     else{
       h+=`<h1 class="wt">${esc(m.title)}</h1>${rd.label?`<div class="wsub">${esc(rd.label)}</div>`:''}<div class="by">${byline(m)}</div>`;
@@ -659,7 +714,7 @@ function vLibrary(){
   if(c&&wmeta(c.w)){const m=wmeta(c.w);h+=`<div class="dim small">reading now \u00B7 part ${Math.min(c.i+1,c.chunks.length)} of ${c.chunks.length}</div><div style="padding:6px 0 0"><span class="wt" style="font-size:17px">${esc(m.title)}</span>${c.label?`<br><span class="dim small">${esc(c.label)}</span>`:''}</div><button class="link" data-act="aside">set it aside</button>`;}
   else h+='<div class="dim small">nothing in progress. the next reading is picked at random.</div>';
   if(S.rot.pin&&wmeta(S.rot.pin))h+=`<div class="small" style="margin-top:10px">up next: ${esc(wmeta(S.rot.pin).title)} <button class="link" data-act="unpin">\u00B7 clear</button></div>`;
-  h+=`<div class="btns" style="margin-top:14px"><button data-act="import">+ import epub</button></div></div>`;
+  h+=`<div class="btns" style="margin-top:14px"><button data-act="import">+ import epub</button>${D.refresh?'<button data-act="dbximp">+ import from dropbox</button>':''}</div></div>`;
   const authors=[...new Set(ws.map(w=>w.author))];
   for(const a of authors){
     h+=`<div class="sh2">${esc(a)}</div>`;
@@ -710,10 +765,10 @@ function vMore(){
     :`<div class="dim">not synced. data lives on this device only.</div><div class="btns" style="margin-top:12px"><button data-act="connect">connect dropbox</button></div>`;
   const on=cardList().filter(c=>!c.off).length,all=cardList().length;
   return `<div class="sec" style="padding-top:0"><div>longest daily reading</div><p class="dim small" style="margin:4px 0 10px">short pieces (an entry, a chapter, a letter) are read whole. longer works are split into days of about this length. applies from the next new reading.</p><div class="opts">${lens}</div></div>
-<div class="sec"><div>text size</div><div class="opts" style="margin-top:10px"><button class="opt" data-act="size" data-d="-1">A\u2212</button><button class="opt on" data-act="size" data-d="0">${L.size}</button><button class="opt" data-act="size" data-d="1">A+</button></div><p class="dim small" style="margin:8px 0 0">this device only.</p></div>
+<div class="sec"><div>reader</div><p class="dim small" style="margin:4px 0 10px">${esc((FONTS[L.font]||FONTS.iowan)[0])} \u00B7 ${L.size}px \u00B7 ${(LHS.find(x=>x[0]===L.lh)||LHS[1])[1]} spacing \u00B7 ${L.width} width \u00B7 ${L.margin} margins \u00B7 ${L.align==="justify"?"justified":"left aligned"}. this device only.</p><button data-act="reader">reading settings</button></div>
 <div class="sec"><div>appearance</div><div class="opts" style="margin-top:10px"><button class="opt${L.theme!=='light'?' on':''}" data-act="settheme" data-t="dark">dark</button><button class="opt${L.theme==='light'?' on':''}" data-act="settheme" data-t="light">light</button></div></div>
 <div class="sec"><div>evening review opens at</div><input type="time" id="evetime" value="${esc(S.meta.eve||'19:00')}" style="margin-top:10px;max-width:160px"></div>
-<div class="sec"><div>practices</div><p class="dim small" style="margin:4px 0 10px">${on} of ${all} in the daily rotation.</p><button data-act="practices">edit practices</button></div>
+<div class="sec"><div>practices</div><p class="dim small" style="margin:4px 0 10px">${on} of ${all} in the daily rotation.</p><button data-act="practices">edit practices</button><div class="opts" style="margin-top:14px"><button class="opt${themeOn()?' on':''}" data-act="themes" data-v="1">monthly themes</button><button class="opt${themeOn()?'':' on'}" data-act="themes" data-v="0">no themes</button></div><p class="dim small" style="margin:8px 0 0">a theme for each month, loosely after The Daily Stoic: practices and readings that fit it come up more often.</p><button class="link" data-act="themeyear">see the year</button></div>
 <div class="sec"><div>podcasts</div><p class="dim small" style="margin:4px 0 10px">${podList().length?podList().map(p=>esc(p.name)).join(' \u00B7 '):'none yet. add a show and its latest episodes appear on the today page.'}</p><button data-act="pods">edit podcasts</button></div>
 <div class="sec"><div>sync</div><div style="margin-top:8px">${dbx}</div></div>
 <div class="sec"><div>backup</div><p class="dim small" style="margin:6px 0 0">one json file with everything: progress, kept passages, practices and your imported books.</p><div class="btns" style="margin-top:12px"><button data-act="exportjson">export backup</button><button data-act="restore">restore backup</button></div></div>
@@ -755,7 +810,7 @@ async function workSheet(id){
   openSheet(`<h2>${esc(m.title)}</h2>
 <p class="dim small">${byline(m)}<br>${Math.round(m.words/1000)}k words \u00B7 about ${days} day${days===1?'':'s'} of reading at your length${m.builtin?'<br>'+esc(m.src||''):''}</p>
 <label>how it\u2019s used</label><div class="opts">${opt('pool','in rotation')}${opt('passage','daily passage')}${opt('off','off')}</div>
-${st.mode==='passage'&&w&&w.sections.length>=300?`<p style="margin-top:12px"><button class="link" data-act="bydate" data-id="${esc(id)}">${st.byDate?'[x]':'[ ]'} follow the calendar (one section per day of the year)</button></p>`:''}
+${st.mode==='passage'&&w&&(w.sections.length>=300||dateIndex(w).size>=200)?`<p style="margin-top:12px"><button class="link" data-act="bydate" data-id="${esc(id)}">${st.byDate?'[x]':'[ ]'} follow the calendar (today\u2019s dated entry, or one section per day of the year)</button></p>`:''}
 <p class="small" style="margin-top:18px">${esc(prog)}</p>
 ${m.local&&st.mode!=='off'?`<div class="btns" style="margin-top:12px">${st.mode==='pool'?`<button data-act="pin" data-id="${esc(id)}">read this next</button>${dn?'':`<button data-act="startnow" data-id="${esc(id)}">start it today</button>`}`:''}<button data-act="wreset" data-id="${esc(id)}">back to the beginning</button></div>`:''}
 ${w?`<label for="w-from">start from</label><select id="w-from">${secs}</select><div class="btns" style="margin-top:10px"><button data-act="wfrom" data-id="${esc(id)}">${st.mode==='passage'?'continue passages from here':'read from here next'}</button></div>`:''}
@@ -777,6 +832,19 @@ ${ks.length?'<div class="sh2">kept</div>'+ks.map(k=>`<div class="kept"><p class=
 ${ds!==t?'<p class="dim small" style="margin-top:14px">marking a past day only fixes the record. it doesn\u2019t move your reading along.</p>':''}`);
 }
 
+function readerSheet(){
+  const o=(act,cur,list)=>`<div class="opts">${list.map(([v,l])=>`<button class="opt${String(cur)===String(v)?' on':''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  openSheet(`<h2>reading settings</h2>
+<div class="text" style="border:1px solid var(--faint);padding:16px 14px;margin-bottom:6px"><p>We do not receive a short life, but we make it a short one, and we are not poor in days, but wasteful of them.</p><p style="margin:0" class="small dim">Seneca, On the Shortness of Life, tr. Aubrey Stewart</p></div>
+<label>font</label>${o('rfont',L.font,Object.entries(FONTS).map(([k,v])=>[k,`<span style="font-family:${v[1].replace(/"/g,"'")}">${v[0]}</span>`]))}
+<label>text size</label><div class="opts"><button class="opt" data-act="size" data-d="-1">A\u2212</button><button class="opt on">${L.size}</button><button class="opt" data-act="size" data-d="1">A+</button></div>
+<label>line spacing</label>${o('rlh',L.lh,LHS)}
+<label>text width</label>${o('rwidth',L.width,Object.entries(WIDTHS).map(([k,v])=>[k,v[0]]))}
+<label>margins</label>${o('rmargin',L.margin,Object.entries(MARGINS).map(([k,v])=>[k,v[0]]))}
+<label>alignment</label>${o('ralign',L.align,[['left','left'],['justify','justified']])}
+<p class="dim small" style="margin-top:14px">saved on this device only, so phone and iPad can differ.</p>
+<div class="btns"><button data-act="rdefault">defaults</button><button class="go" data-act="close">done</button></div>`);
+}
 function practicesSheet(){
   const cs=cardList();
   openSheet(`<h2>practices</h2><p class="dim small">tap the box to take a practice out of the daily rotation. tap the name to edit it.</p>
@@ -1011,6 +1079,7 @@ function importSheet(){
 <label for="i-author">author</label><input id="i-author" value="${esc(imp.author)}">
 <label for="i-tr">translator (optional)</label><input id="i-tr" value="${esc(imp.tr||'')}">
 <label>how to read it</label><div class="opts"><button class="opt${tm==='pool'?' on':''}" data-act="imode" data-m="pool">read through (chunked)</button><button class="opt${tm==='passage'?' on':''}" data-act="imode" data-m="passage">one passage a day</button></div>
+${imp.byDate&&tm==='passage'?'<p class="small" style="margin-top:10px">this looks like a book of dated entries, so each day shows <i>that date\u2019s</i> entry, above your main reading.</p>':''}
 <p class="dim small" style="margin-top:8px">${tm==='pool'?'each chapter is read through over as many days as it needs, in the random rotation with the other works.':'one short passage every day, in order, shown alongside the main reading. good for books of daily entries.'}</p>
 <label>sections \u00B7 ${on.length} of ${imp.sections.length} kept \u00B7 ${Math.round(words/1000)}k words</label>
 <p class="dim small" style="margin:0 0 6px">untick the intro, notes, index and anything else you don\u2019t want to read. <button class="link" data-act="iall">all</button> \u00B7 <button class="link" data-act="inone">none</button></p>
@@ -1018,13 +1087,16 @@ ${imp.sections.map((s,i)=>`<button class="chk${s.on?'':' off'}" data-act="itog" 
 <div class="stick"><div class="err"></div><div class="btns" style="margin-top:6px"><button class="go" data-act="isave">add to library</button><button data-act="close">cancel</button></div></div>`);
 }
 function readImpInputs(){if(!imp)return;const g=id=>{const e=$(id);return e?e.value.trim():'';};imp.title=g('#i-title')||imp.title;imp.author=g('#i-author');imp.tr=g('#i-tr');}
-async function importFile(f){
+async function importFile(f,srcPath){
   openSheet('<h2>import book</h2><p class="dim">reading the epub\u2026</p>');
   try{
     const p=await parseEpub(await f.arrayBuffer());
     if(!p.sections.length)throw new Error('no readable text found in that epub');
-    imp={title:p.title||f.name.replace(/\.epub$/i,''),author:p.author,tr:'',mode:'pool',
+    imp={title:p.title||f.name.replace(/\.epub$/i,''),author:p.author,tr:'',mode:'pool',srcPath:srcPath||'',
       sections:p.sections.map(s=>{const words=s.p.reduce((a,x)=>a+wcount(x),0);return{...s,words,on:!(FRONT.test(s.t.trim())||words<40)};})};
+    // a book of dated entries (a page a day): suggest it as a daily passage that follows the calendar
+    const dated=dateIndex({sections:imp.sections.filter(x=>x.on)}).size;
+    if(dated>=200){imp.mode='passage';imp.byDate=true;}
     importSheet();
   }catch(e){openSheet(`<h2>import book</h2><p class="miss">${esc(e.message||e)}</p><div class="btns"><button data-act="close">close</button></div>`);}
 }
@@ -1036,8 +1108,8 @@ async function saveImport(){
   const book={id,title:imp.title,author:imp.author||'unknown',tr:imp.tr||'',src:'imported',words,sections:secs.map(s=>({t:s.t,u:1,p:s.p}))};
   try{await idbPut(book);}catch(e){return sheetErr('couldn\u2019t save on this device: '+(e&&e.message||e));}
   localBooks.add(id);
-  S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length});
-  setW(id,{mode:imp.mode==='passage'?'passage':'pool'});
+  S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length,...(imp.srcPath?{srcPath:imp.srcPath}:{})});
+  setW(id,{mode:imp.mode==='passage'?'passage':'pool',byDate:!!(imp.byDate&&imp.mode==='passage')});
   imp=null;save();closeSheet();view='library';render();flash('added to your library',1);
   if(D.refresh)sync();
 }
@@ -1111,6 +1183,29 @@ ${results?(results.length?results.map(r=>`<button class="chk" data-act="podadd" 
 }
 let podResults=null;
 
+/* ---------- import from dropbox ---------- */
+async function dbxListEpubs(dir){
+  const out=[];let r=await api('https://api.dropboxapi.com/2/files/list_folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:dir==='/'?'':dir,recursive:true,limit:2000})});
+  for(let page=0;page<15;page++){
+    const t=await r.text();if(!r.ok)throw new Error(r.status===409&&t.includes('not_found')?'that folder doesn\u2019t exist':'dropbox '+r.status+' '+t.slice(0,120));
+    const j=JSON.parse(t);
+    for(const e of j.entries)if(e['.tag']==='file'&&/\.epub$/i.test(e.name))out.push({name:e.name,path:e.path_display,lower:e.path_lower,size:e.size});
+    if(!j.has_more)break;
+    r=await api('https://api.dropboxapi.com/2/files/list_folder/continue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cursor:j.cursor})});
+  }
+  return out.sort((a,b)=>a.path.localeCompare(b.path));
+}
+function dbxImpSheet(list,err){
+  const have=new Set(Object.values(S.books).filter(b=>b&&!b.deleted&&b.srcPath).map(b=>b.srcPath.toLowerCase()));
+  openSheet(`<h2>import from dropbox</h2>
+<label for="dx-dir">folder to look in</label><input id="dx-dir" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(L.epubDir||'/')}" placeholder="/Books">
+<div class="btns" style="margin-top:10px"><button data-act="dbxlook">find epubs</button></div>
+<div class="err">${esc(err||'')}</div>
+${list?(list.length?list.map((e,i)=>`<button class="chk${have.has(e.lower)?' off':''}" data-act="dbxget" data-i="${i}"><span>${have.has(e.lower)?'\u2713':'+'}</span><span>${esc(e.name.replace(/\.epub$/i,''))}<br><span class="dim small">${esc(e.path.slice(0,e.path.length-e.name.length))}${have.has(e.lower)?' \u00B7 already in your library':''}</span></span><span class="w">${Math.round(e.size/1024/1024*10)/10} MB</span></button>`).join(''):'<p class="dim small">no epubs in that folder.</p>'):'<p class="dim small">looks through the folder and everything inside it. a specific folder (like /Books) is faster than your whole dropbox.</p>'}
+<div class="btns"><button data-act="close">close</button></div>`);
+}
+let dbxList=null;
+
 /* ---------- backup ---------- */
 async function exportJson(){
   let books=[];try{books=await idbAll();}catch(e){}
@@ -1147,12 +1242,12 @@ const H={
   // library
   import(){$('#epubfile').click();},
   aside(){confirmSheet('set the current reading aside? where you stopped is saved, and a new reading is picked.','asideyes','','set it aside');},
-  asideyes(){setAside();const t=today(),d=S.days[t];if(d&&!d.done){const n={...d};delete n.reading;S.days[t]=stamp(n);}save();closeSheet();ensureToday().then(render);},
+  asideyes(){setAside();const t=today(),d=S.days[t];if(d&&!d.done){const n={...d};n.reading=null;S.days[t]=stamp(n);}save();closeSheet();ensureToday().then(render);},
   unpin(){S.rot.pin=null;stamp(S.rot);save();render();},
   work(a){workSheet(a.dataset.id);},
   wmode(a){const id=a.dataset.id,m=a.dataset.m;setW(id,{mode:m});if(m!=='pool'&&S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
     const t=today(),d=S.days[t];
-    if(d&&!d.done){const n=clone(d);if(m!=='passage'&&n.passages)delete n.passages[id];if(m!=='pool'&&n.reading&&n.reading.w===id){if(S.rot.cur&&S.rot.cur.w===id)setAside();delete n.reading;}S.days[t]=stamp(n);}
+    if(d&&!d.done){const n=clone(d);if(m!=='passage'&&n.passages)delete n.passages[id];if(m!=='pool'&&n.reading&&n.reading.w===id){if(S.rot.cur&&S.rot.cur.w===id)setAside();n.reading=null;}S.days[t]=stamp(n);}
     save();ensureToday().then(()=>{workSheet(id);});},
   bydate(a){const id=a.dataset.id;setW(id,{byDate:!W(id).byDate});save();workSheet(id);},
   pin(a){const id=a.dataset.id;if(W(id).done)setW(id,{pos:[0,0],done:false});S.rot.pin=id;stamp(S.rot);save();flash('it\u2019s up next');workSheet(id);},
@@ -1160,7 +1255,7 @@ const H={
     const id=a.dataset.id,t=today(),d=S.days[t];
     if(S.rot.cur&&S.rot.cur.w!==id)setAside();
     if(!(S.rot.cur&&S.rot.cur.w===id)){if(W(id).done)setW(id,{pos:[0,0],done:false});S.rot.pin=id;stamp(S.rot);}
-    if(d&&!d.done){const n={...d};delete n.reading;S.days[t]=stamp(n);}
+    if(d&&!d.done){const n={...d};n.reading=null;S.days[t]=stamp(n);}
     save();ensureToday().then(()=>{sheet.hidden=true;sheet.innerHTML='';view='today';render();scrollTo(0,0);});
   },
   wreset(a){confirmSheet('start this work again from the beginning?','wresetyes',`data-id="${esc(a.dataset.id)}"`,'yes, restart');},
@@ -1178,7 +1273,7 @@ const H={
     const id=a.dataset.id;if(S.rot.cur&&S.rot.cur.w===id){S.rot.cur=null;stamp(S.rot);}if(S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
     S.books[id]=stamp({...(S.books[id]||{id}),deleted:true});setW(id,{mode:'off'});
     try{await idbDel(id);}catch(e){}localBooks.delete(id);cache.delete(id);delete L.up[id];lsave();
-    const t=today(),d=S.days[t];if(d&&!d.done){const n=clone(d);if(n.reading&&n.reading.w===id)delete n.reading;if(n.passages)delete n.passages[id];S.days[t]=stamp(n);}
+    const t=today(),d=S.days[t];if(d&&!d.done){const n=clone(d);if(n.reading&&n.reading.w===id)n.reading=null;if(n.passages)delete n.passages[id];S.days[t]=stamp(n);}
     save();closeSheet();if(D.refresh)dbxDel(P()+'/books/'+id+'.json').catch(()=>{});
   },
   // import
@@ -1187,6 +1282,22 @@ const H={
   iall(){readImpInputs();imp.sections.forEach(s=>s.on=true);const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   inone(){readImpInputs();imp.sections.forEach(s=>s.on=false);const y=sheet.scrollTop;importSheet();sheet.scrollTop=y;},
   isave(){saveImport();},
+  dbximp(){dbxList=null;dbxImpSheet();},
+  async dbxlook(){
+    let dir=($('#dx-dir').value||'/').trim();if(dir[0]!=='/')dir='/'+dir;dir=dir.length>1?dir.replace(/\/+$/,''):dir;
+    L.epubDir=dir;lsave();sheetErr('looking\u2026');
+    try{dbxList=await dbxListEpubs(dir);dbxImpSheet(dbxList);}catch(e){dbxImpSheet(dbxList,String(e.message||e));}
+  },
+  async dbxget(a){
+    const e=dbxList&&dbxList[+a.dataset.i];if(!e)return;
+    openSheet(`<h2>import book</h2><p class="dim">downloading ${esc(e.name)}\u2026</p>`);
+    try{
+      const r=await api('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Dropbox-API-Arg':arg({path:e.lower})}});
+      if(!r.ok)throw new Error('download '+r.status);
+      const buf=await r.arrayBuffer();
+      await importFile({name:e.name,arrayBuffer:async()=>buf},e.lower);
+    }catch(err){dbxImpSheet(dbxList,'couldn\u2019t download: '+(err.message||err));}
+  },
   // kept
   async keptone(a){const k=S.kept[a.dataset.id];if(!k)return;const ok=await copyText(keptMd(k)+'\n');flash(ok?'copied':'couldn\u2019t copy',ok,!ok);},
   async keptcopy(){const ok=await copyText(keptList().map(keptMd).join('\n\n')+'\n');flash(ok?'copied':'couldn\u2019t copy',ok,!ok);},
@@ -1200,8 +1311,19 @@ const H={
   calnow(){calM=null;render();},
   // more
   len(a){S.meta.target=+a.dataset.w;stamp(S.meta);save();render();},
-  size(a){const d=+a.dataset.d;if(!d)return;L.size=Math.min(28,Math.max(14,L.size+d));lsave();render();},
+  size(a){const d=+a.dataset.d;if(!d)return;L.size=Math.min(30,Math.max(14,L.size+d));lsave();applyLook();if(!sheet.hidden)readerSheet();else render();},
+  reader(){readerSheet();},
+  rfont(a){L.font=a.dataset.v;lsave();applyLook();readerSheet();},
+  rlh(a){L.lh=+a.dataset.v;lsave();applyLook();readerSheet();},
+  rwidth(a){L.width=a.dataset.v;lsave();applyLook();readerSheet();},
+  rmargin(a){L.margin=a.dataset.v;lsave();applyLook();readerSheet();},
+  ralign(a){L.align=a.dataset.v;lsave();applyLook();readerSheet();},
+  rdefault(){Object.assign(L,{size:19,font:'iowan',lh:1.62,width:'medium',margin:'normal',align:'left'});lsave();applyLook();readerSheet();},
   practices(){practicesSheet();},
+  themes(a){S.meta.themes=a.dataset.v==='1';stamp(S.meta);save();render();},
+  theme1(){const th=themeFor(today());if(!th)return;openSheet(`<h2>${MON_L[parseD(today()).getMonth()]}: ${esc(th.name)}</h2><p class="pt">${esc(th.blurb)}</p><p class="dim small">part of the discipline of ${th.part}. practices this month: ${th.cards.map(id=>cardBy(id)).filter(Boolean).map(c=>esc(c.name)).join(', ')}.</p><div class="btns"><button data-act="themeyear">the whole year</button><button data-act="close">close</button></div>`);},
+  themeyear(){const parts={perception:'the discipline of perception',action:'the discipline of action',will:'the discipline of will'};let last='';
+    openSheet(`<h2>the year</h2>${THEMES.map((th,i)=>{const hd=th.part!==last?`<div class="sh2">${parts[th.part]}</div>`:'';last=th.part;return hd+`<p><span class="dim small">${MON_L[i]}</span><br><span class="pt" style="margin:0">${esc(th.name)}</span><br><span class="dim small">${esc(th.blurb)}</span></p>`;}).join('')}<div class="btns"><button data-act="close">close</button></div>`);},
   ctog(a){const id=a.dataset.id,c=cardBy(id);if(!c)return;S.cards[id]=stamp({...(S.cards[id]||{}),off:!c.off});save();const y=sheet.scrollTop;practicesSheet();sheet.scrollTop=y;},
   cedit(a){cardSheet(a.dataset.id);},
   csave(a){
@@ -1348,6 +1470,7 @@ let curDay=today(),curEve=eveDue();
   try{localBooks=new Set(await idbKeys());}catch(e){}
   try{const r=await fetch('texts/index.json');if(r.ok)BUILTIN=await r.json();}catch(e){}
   if(D.refresh&&navigator.onLine)await Promise.race([sync(),new Promise(r=>setTimeout(r,3500))]);
+  booted=true;
   await ensureToday().catch(()=>{});
   render();
   refreshPods();

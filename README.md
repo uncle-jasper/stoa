@@ -49,6 +49,8 @@ library → **import epub**. the book is unpacked on the device (no upload anywh
 
 imported books live in the device's storage. with Dropbox connected they're also saved to `/stoa/books/`, so you import each book once and it appears on your other devices.
 
+EPUBs already in your Dropbox: library → **import from dropbox** → type the folder (for example `/Books`) → find epubs → tap one. books you've already imported are ticked.
+
 needs iOS 16.4 or later. DRM-free EPUBs only.
 
 ## kept passages
@@ -76,9 +78,19 @@ state is `/stoa/state.json`, books are `/stoa/books/<id>.json`. each device merg
 
 more → **export backup** saves one JSON file with everything, including imported books. **restore backup** merges it back in.
 
-## appearance
+## appearance and reader
 
-dark by default; the ☀/☾ button at the top switches to light. text size is under more (per device).
+dark by default; the ☀/☾ button at the top switches to light.
+
+tap **Aa** next to *read* (or more → reading settings) for font (Iowan, Charter, Palatino, Georgia, New York, sans), text size, line spacing, text width, margins and justified text, with a live preview. saved per device, so phone and iPad can differ.
+
+## monthly themes
+
+each month has a theme, loosely after *The Daily Stoic*'s year, in three parts: perception (Jan–Apr: clarity, the passions, awareness, seeing clearly), action (May–Aug: right action, obstacles, duty, practicality) and will (Sep–Dec: resilience, virtue and kindness, acceptance, mortality). most days the practice comes from the month's set, and works that fit the theme are about three times as likely to be picked next. nothing is scheduled, so you can't fall behind. tap the theme on the today page for the month, or more → *see the year*. switch it off under more → practices.
+
+## a page a day (The Daily Stoic, or any dated book)
+
+import the EPUB. stoa notices it's a book of dated entries and sets it to *one passage a day* following the calendar: on 3 December you get the December 3rd entry, shown above your main reading, which carries on as usual. the book isn't bundled (it's in copyright); you import your own copy once, and Dropbox carries it to your other devices.
 
 ## texts
 
