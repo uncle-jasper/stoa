@@ -597,14 +597,14 @@ function passageRange(w,id,t){
 async function fixDated(){
   let ch=false;
   for(const id of localBooks){
-    const st=W(id);if(st.dck)continue;
+    const st=W(id);if((st.dck||0)>=2)continue;
     let w;try{w=await getWork(id);}catch(e){continue;}
     const dated=dateIndex(w).size>=200;
-    if(!dated||st.mode==='off'||(st.mode==='passage'&&st.byDate)){setW(id,{dck:1});ch=true;continue;}
-    setW(id,{mode:'passage',byDate:true,dck:1});ch=true;
+    if(!dated||st.mode==='off'||(st.mode==='passage'&&st.byDate)){setW(id,{dck:2});ch=true;continue;}
+    setW(id,{mode:'passage',byDate:true,dck:2});ch=true;
     if(S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
     const t=today(),d=S.days[t];
-    if(d&&!d.done){const n=clone(d);if(n.passages)delete n.passages[id];if(n.reading&&n.reading.w===id){if(S.rot.cur&&S.rot.cur.w===id)setAside();n.reading=null;}S.days[t]=stamp(n);}
+    if(d&&!d.done){const n=clone(d);n.passages={...(n.passages||{})};const r=passageRange(w,id,t);if(r)n.passages[id]=r;if(n.reading&&n.reading.w===id){if(S.rot.cur&&S.rot.cur.w===id)setAside();n.reading=null;}S.days[t]=stamp(n);}
     else if(S.rot.cur&&S.rot.cur.w===id)setAside();
   }
   if(ch)save();
@@ -653,8 +653,9 @@ async function _ensure(){
   }
   if(!d.done){
     d.passages=d.passages||{};
-    for(const w of allWorks())if(w.local&&W(w.id).mode==='passage'&&!d.passages[w.id]){
-      try{const work=await getWork(w.id);const r=passageRange(work,w.id,t);if(r){d.passages[w.id]=r;ch=true;}}catch(e){}
+    for(const w of allWorks())if(w.local&&W(w.id).mode==='passage'&&(!d.passages[w.id]||(W(w.id).byDate&&!d.done))){
+      // a calendar book always shows the entry for today's date, whatever an older sync left here
+      try{const work=await getWork(w.id);const r=passageRange(work,w.id,t);if(r&&JSON.stringify(r)!==JSON.stringify(d.passages[w.id])){d.passages[w.id]=r;ch=true;}}catch(e){}
     }
   }
   if(!d.practice){const id=nextPractice(t);if(id){d.practice=id;ch=true;}}
@@ -1405,7 +1406,7 @@ async function saveImport(){
   try{await idbPut(book);}catch(e){return sheetErr('couldn\u2019t save on this device: '+(e&&e.message||e));}
   localBooks.add(id);
   S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length,ts:themeScores(strip(book.sections.map(x=>x.p.join(' ')).join(' '))),...(imp.srcPath?{srcPath:imp.srcPath}:{})});
-  setW(id,{mode:imp.mode==='passage'?'passage':'pool',byDate:!!(imp.byDate&&imp.mode==='passage'),dck:1});
+  setW(id,{mode:imp.mode==='passage'?'passage':'pool',byDate:!!(imp.byDate&&imp.mode==='passage'),dck:2});
   imp=null;save();closeSheet();view='library';render();flash('added to your library',1);
   if(D.refresh)sync();
 }
@@ -1545,7 +1546,9 @@ const H={
     const t=today(),d=S.days[t];
     if(d&&!d.done){const n=clone(d);if(m!=='passage'&&n.passages)delete n.passages[id];if(m!=='pool'&&n.reading&&n.reading.w===id){if(S.rot.cur&&S.rot.cur.w===id)setAside();n.reading=null;}S.days[t]=stamp(n);}
     save();ensureToday().then(()=>{workSheet(id);});},
-  bydate(a){const id=a.dataset.id;setW(id,{byDate:!W(id).byDate});save();workSheet(id);},
+  async bydate(a){const id=a.dataset.id;setW(id,{byDate:!W(id).byDate});
+    const t=today(),d=S.days[t];if(d&&!d.done&&W(id).mode==='passage'){try{const w=await getWork(id),r=passageRange(w,id,t);if(r){const n=clone(d);n.passages={...(n.passages||{}),[id]:r};S.days[t]=stamp(n);}}catch(e){}}
+    save();workSheet(id);},
   pin(a){const id=a.dataset.id;if(W(id).done)setW(id,{pos:[0,0],done:false});S.rot.pin=id;stamp(S.rot);save();flash('it\u2019s up next');workSheet(id);},
   startnow(a){
     const id=a.dataset.id,t=today(),d=S.days[t];
