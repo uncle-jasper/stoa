@@ -877,7 +877,7 @@ function vToday(){
     const w=m.local?need(id):null;
     h+=`<section class="blk"><div class="lbl">passage<span>${esc(m.title)}</span></div>`;
     if(!w)h+=`<p class="dim small">${m.local?'loading\u2026':'this book hasn\u2019t reached this device yet.'}</p>`;
-    else{const cal=W(id).byDate,lb=cal?calTitle(w,r):labelFor(w,r);h+=`<div class="pas">${lb?`<div class="wsub">${esc(lb)}</div>`:''}${cal?'':`<div class="by">${byline(m)}</div>`}${textHtml(w,id,r)}</div>`;}
+    else{const cal=W(id).byDate,lb=cal?calTitle(w,r):labelFor(w,r);h+=`<div class="pas">${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}</div>${textHtml(w,id,r)}</div>`;}
     h+='</section>';
   }
   // reading
