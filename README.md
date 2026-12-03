@@ -86,7 +86,7 @@ tap **Aa** next to *read* (or more → reading settings) for font (Iowan, Charte
 
 ## monthly themes
 
-each month has a theme, loosely after *The Daily Stoic*'s year, in three parts: perception (Jan–Apr: clarity, the passions, awareness, seeing clearly), action (May–Aug: right action, obstacles, duty, practicality) and will (Sep–Dec: resilience, virtue and kindness, acceptance, mortality). most days the practice comes from the month's set, and works that fit the theme are about three times as likely to be picked next. nothing is scheduled, so you can't fall behind. tap the theme on the today page for the month, or more → *see the year*. switch it off under more → practices.
+each month has a theme, loosely after *The Daily Stoic*'s year, in three parts: perception (Jan–Apr: clarity, the passions, awareness, seeing clearly), action (May–Aug: right action, obstacles, duty, practicality) and will (Sep–Dec: resilience, virtue and kindness, acceptance, mortality). most days the practice comes from the month's set, and works that fit the theme are about three times as likely to be picked next. *fit* is worked out from the text itself (a loose word match per theme, scored once per book), so your imported books join in too. **read another** usually brings a single passage strong on the month's theme: a Meditations entry, an Enchiridion chapter, a letter or an essay chapter, from any work including yours. the theme never reorders a book you're reading through. nothing is scheduled, so you can't fall behind. tap the theme on the today page for the month, or more → *see the year*. switch it off under more → practices.
 
 ## a page a day (The Daily Stoic, or any dated book)
 

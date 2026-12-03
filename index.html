@@ -183,6 +183,34 @@ const THEMES=[
  {name:'acceptance',part:'will',blurb:'Want what happens. Let go of what was only ever on loan.',cards:['amorfati','loan','control','reserve'],works:['helvia','polybius','providence']},
  {name:'mortality',part:'will',blurb:'End the year remembering that it ends. Time is the one thing that is truly yours.',cards:['mori','negviz','loan','above','present'],works:['shortness','marcia','tusculan']}
 ];
+// loose theme matching for any text, imported books included: word stems per theme, scored as hits per 1000 words
+const THEME_WORDS=[
+ ['clear','clarit','attention','attend','focus','distract','simpl','essential','purpose','aim','goal','choos','choice','decid','scatter','busy','busie','order','straight'],
+ ['anger','angry','angri','rage','wrath','fear','afraid','grief','griev','desir','lust','passion','emotion','envy','envious','jealous','hatred','resent','temper','agitat','perturb','frenz','fury','furious'],
+ ['examin','observ','notice','habit','conscience','watch','reflect','thyself','yourself','inner','within','ruling','faculty','soul','attend','account of','review'],
+ ['opinion','judg','appearance','impression','perceiv','percept','truth','false','illusion','assent','reason','belief','believ','deceiv','error','mistak','seem'],
+ ['action','deed','conduct','practi','labour','labor','effort','diligen','industr','undertak','perform','task','work','doing'],
+ ['obstacle','hinder','hindrance','imped','difficult','hardship','advers','misfortune','trouble','fortune','chance','setback','struggl','problem','resist','stumbl'],
+ ['duty','duties','obligat','office','role','citizen','country','state','family','father','mother','brother','neighbo','society','communit','serv','owe'],
+ ['useful','practical','plain','enough','necessar','frugal','poverty','poor','wealth','money','riches','possess','luxur','moderat','simple','need','food','dress'],
+ ['endur','bear','pain','suffer','courage','brave','firm','steadfast','strength','strong','exile','prison','tortur','patien','wound','toil','hard'],
+ ['virtue','virtuous','kind','gentle','benefit','generos','grat','merc','clemen','love','friend','justice','just','honest','forgiv','humane','humanit','goodness'],
+ ['accept','fate','provid','nature','necessit','content','consol','loss','lost','restor','loan','lent','universe','whole','will of','god'],
+ ['death','dead','die','dying','mortal','grave','tomb','funeral','perish','old age','short','brief','years','span','end of','last day','fleeting','time']
+];
+const THEME_RE=THEME_WORDS.map(a=>new RegExp('\\b(?:'+a.join('|')+')','gi'));
+const strip=t=>t.replace(/<[^>]+>/g,' ');
+function themeScores(text){const n=Math.max(200,text.split(/\s+/).length);return THEME_RE.map(re=>Math.round((text.match(re)||[]).length*100000/n)/100);}
+const TS_V=1;
+function workTS(id){const b=S.books[id];if(b&&b.ts)return b.ts;const c=L.tsc&&L.tsc[id];return c&&c.v===TS_V?c.s:null;}
+function themeMean(){const all=allWorks().map(w=>workTS(w.id)).filter(Boolean);if(!all.length)return null;return THEMES.map((_,i)=>all.reduce((a,x)=>a+x[i],0)/all.length);}
+function scoreWork(w){return themeScores(strip(w.sections.map(s=>s.p.join(' ')).join(' ')));}
+// does this work fit the theme: hand-tagged, or unusually strong on the theme's words
+function fitsTheme(id,th){
+  if(!th)return false;if(th.works.includes(id))return true;
+  const ts=workTS(id),m=themeMean();if(!ts||!m)return false;const i=THEMES.indexOf(th);
+  return ts[i]>=1.4*m[i];
+}
 const themeOn=()=>S.meta.themes!==false;
 const themeFor=t=>themeOn()?THEMES[parseD(t).getMonth()]:null;
 const EVE=['What did I do well today?','Where did I fall short?','What will I do differently tomorrow?'];
@@ -486,7 +514,7 @@ async function pickNext(){
       const recent=R.recent||(R.last?[R.last]:[]);
       let as=authors.filter(a=>!recent.slice(0,2).includes(a));if(!as.length)as=authors.filter(a=>a!==recent[0]);if(!as.length)as=authors;
       // works that fit this month's theme are about three times as likely
-      const th=themeFor(today()),wt=x=>th&&th.works.includes(x.id)?3:1,wpick=list=>{let n=Math.random()*list.reduce((a,x)=>a+x.v,0);for(const x of list){n-=x.v;if(n<=0)return x.k;}return list[list.length-1].k;};
+      const th=themeFor(today()),wt=x=>fitsTheme(x.id,th)?3:1,wpick=list=>{let n=Math.random()*list.reduce((a,x)=>a+x.v,0);for(const x of list){n-=x.v;if(n<=0)return x.k;}return list[list.length-1].k;};
       const a=wpick(as.map(au=>({k:au,v:Math.max(...open.filter(x=>x.author===au).map(wt))})));
       w=wpick(open.filter(x=>x.author===a).map(x=>({k:x,v:wt(x)})));
     }
@@ -783,18 +811,53 @@ let ft=null;
 function flash(t,ok,bad){const m=$('#msg');m.textContent=t;m.classList.toggle('ok',!!ok);m.classList.toggle('bad',!!bad);m.classList.add('show');clearTimeout(ft);ft=setTimeout(()=>m.classList.remove('show'),3500);}
 function confirmSheet(msg,yesAct,attrs,yesLabel){openSheet(`<h2>are you sure?</h2><p>${msg}</p><div class="btns"><button class="danger" data-act="${yesAct}" ${attrs||''}>${yesLabel}</button><button data-act="close">cancel</button></div>`);}
 
+// a short piece starting at section s: at least a couple of hundred words, at most a day's length
+function pieceFrom(w,s,T){
+  let acc=0,end=null;
+  for(const x of iter(w,[s,0,w.sections.length,0])){
+    if(acc>0&&x.p===0&&acc>=220){end=[x.s,0];break;}
+    if(acc>0&&acc+w.sw[x.s][x.p]>T*1.15){end=[x.s,x.p];break;}
+    acc+=w.sw[x.s][x.p];
+  }
+  return[s,0,...(end||[w.sections.length,0])];
+}
+const secTS=new Map();   // per work and theme: [{s,v}] passage scores, kept in memory
+function themedSections(w,id,ti,mean){
+  const k=id+'|'+ti;if(secTS.has(k))return secTS.get(k);
+  const out=[];
+  for(let s=0;s<w.sections.length;s++){
+    // score the section with what follows it until there are ~120 words, so one-line entries aren't over-counted
+    let txt='',n=0,j=s;while(j<w.sections.length&&n<120){const t=strip(w.sections[j].p.join(' '));txt+=' '+t;n+=t.split(/\s+/).length;j++;}
+    if(n<60)continue;
+    const v=themeScores(txt)[ti]/(mean[ti]||1);if(v>=1.6)out.push({s,v});
+  }
+  out.sort((a,b)=>b.v-a.v);secTS.set(k,out);return out;
+}
 async function anotherSheet(){
   const pool=allWorks().filter(w=>w.local&&W(w.id).mode!=='off');
   if(!pool.length)return flash('nothing in the library is switched on');
-  const m=pick(pool);let w;try{w=await getWork(m.id);}catch(e){return flash('couldn\u2019t open that text',0,1);}
-  const T=S.meta.target||1100,starts=w.sections.map((s,i)=>s.u?i:-1).filter(i=>i>=0);
-  const u=unitFrom(w,[pick(starts),0],T);if(!u)return;
-  const ch=chunksOf(w,u.r,T),r=ch[0],lb=labelFor(w,u.r);
-  openSheet(`<div class="lbl">read another<span>${ch.length>1?'part 1 of '+ch.length+' \u00B7 ':''}~${mins(wordsIn(w,r))} min</span></div>
+  openSheet('<div class="lbl">read another</div><p class="dim">finding something\u2026</p>');
+  const T=S.meta.target||1100,th=themeFor(today()),ti=th?THEMES.indexOf(th):-1,mean=themeMean();
+  let m,w,r,onTheme=false;
+  if(th&&mean&&Math.random()<0.75){
+    // most of the time: a passage (an entry, a chapter, a letter) that is unusually strong on this month's theme.
+    // works are drawn evenly first, so long collections don't crowd out short ones
+    const order=shuffle(pool);
+    for(const cand of order.slice(0,8)){
+      let cw;try{cw=await getWork(cand.id);}catch(e){continue;}
+      const hits=themedSections(cw,cand.id,ti,mean);
+      if(hits.length){const h=pick(hits.slice(0,12));m=cand;w=cw;r=pieceFrom(cw,h.s,T);onTheme=true;break;}
+    }
+  }
+  if(!onTheme){
+    m=pick(pool);try{w=await getWork(m.id);}catch(e){closeSheet();return flash('couldn\u2019t open that text',0,1);}
+    r=pieceFrom(w,Math.floor(Math.random()*w.sections.length),T);
+  }
+  const lb=labelFor(w,r);
+  openSheet(`<div class="lbl">read another<span>${onTheme?'on '+esc(th.name)+' \u00B7 ':''}~${mins(wordsIn(w,r))} min</span></div>
 <h1 class="wt">${esc(m.title)}</h1>${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}</div>${textHtml(w,m.id,r)}
 <div class="btns"><button data-act="another">another</button><button data-act="close">close</button></div><p class="dim small" style="margin-top:18px">extra reading doesn\u2019t change your daily rotation.</p>`);
 }
-
 async function workSheet(id){
   const m=wmeta(id);if(!m)return;
   const st=W(id),c=S.rot.cur;let w=null;
@@ -1108,7 +1171,7 @@ async function saveImport(){
   const book={id,title:imp.title,author:imp.author||'unknown',tr:imp.tr||'',src:'imported',words,sections:secs.map(s=>({t:s.t,u:1,p:s.p}))};
   try{await idbPut(book);}catch(e){return sheetErr('couldn\u2019t save on this device: '+(e&&e.message||e));}
   localBooks.add(id);
-  S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length,...(imp.srcPath?{srcPath:imp.srcPath}:{})});
+  S.books[id]=stamp({id,title:book.title,author:book.author,tr:book.tr,words,sections:secs.length,ts:themeScores(strip(book.sections.map(x=>x.p.join(' ')).join(' '))),...(imp.srcPath?{srcPath:imp.srcPath}:{})});
   setW(id,{mode:imp.mode==='passage'?'passage':'pool',byDate:!!(imp.byDate&&imp.mode==='passage')});
   imp=null;save();closeSheet();view='library';render();flash('added to your library',1);
   if(D.refresh)sync();
@@ -1321,7 +1384,7 @@ const H={
   rdefault(){Object.assign(L,{size:19,font:'iowan',lh:1.62,width:'medium',margin:'normal',align:'left'});lsave();applyLook();readerSheet();},
   practices(){practicesSheet();},
   themes(a){S.meta.themes=a.dataset.v==='1';stamp(S.meta);save();render();},
-  theme1(){const th=themeFor(today());if(!th)return;openSheet(`<h2>${MON_L[parseD(today()).getMonth()]}: ${esc(th.name)}</h2><p class="pt">${esc(th.blurb)}</p><p class="dim small">part of the discipline of ${th.part}. practices this month: ${th.cards.map(id=>cardBy(id)).filter(Boolean).map(c=>esc(c.name)).join(', ')}.</p><div class="btns"><button data-act="themeyear">the whole year</button><button data-act="close">close</button></div>`);},
+  theme1(){const th=themeFor(today());if(!th)return;openSheet(`<h2>${MON_L[parseD(today()).getMonth()]}: ${esc(th.name)}</h2><p class="pt">${esc(th.blurb)}</p><p class="dim small">part of the discipline of ${th.part}. practices this month: ${th.cards.map(id=>cardBy(id)).filter(Boolean).map(c=>esc(c.name)).join(', ')}.</p><p class="dim small">works that fit, and come up more often: ${allWorks().filter(w=>fitsTheme(w.id,th)).map(w=>'<i>'+esc(w.title)+'</i>').join(', ')||'scoring the library\u2026'}. <i>read another</i> also leans toward it.</p><div class="btns"><button data-act="themeyear">the whole year</button><button data-act="close">close</button></div>`);},
   themeyear(){const parts={perception:'the discipline of perception',action:'the discipline of action',will:'the discipline of will'};let last='';
     openSheet(`<h2>the year</h2>${THEMES.map((th,i)=>{const hd=th.part!==last?`<div class="sh2">${parts[th.part]}</div>`:'';last=th.part;return hd+`<p><span class="dim small">${MON_L[i]}</span><br><span class="pt" style="margin:0">${esc(th.name)}</span><br><span class="dim small">${esc(th.blurb)}</span></p>`;}).join('')}<div class="btns"><button data-act="close">close</button></div>`);},
   ctog(a){const id=a.dataset.id,c=cardBy(id);if(!c)return;S.cards[id]=stamp({...(S.cards[id]||{}),off:!c.off});save();const y=sheet.scrollTop;practicesSheet();sheet.scrollTop=y;},
@@ -1479,6 +1542,9 @@ let curDay=today(),curEve=eveDue();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(today()!==curDay){curDay=today();eveOpen=null;readOpen=false;}softRender();sync();refreshPods();}});
   window.addEventListener('online',()=>sync());
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // score the built-in works against the themes once (cached on this device)
+  setTimeout(async()=>{L.tsc=L.tsc||{};for(const b of BUILTIN){const c=L.tsc[b.id];if(c&&c.v===TS_V)continue;try{const keep=cache.has(b.id),w=await getWork(b.id);L.tsc[b.id]={v:TS_V,s:scoreWork(w)};if(!keep&&!(S.rot.cur&&S.rot.cur.w===b.id))cache.delete(b.id);lsave();}catch(e){}await new Promise(r=>setTimeout(r,30));}
+    for(const b of Object.values(S.books))if(b&&!b.deleted&&!b.ts&&localBooks.has(b.id)){try{const w=await getWork(b.id);S.books[b.id]=stamp({...b,ts:scoreWork(w)});save();}catch(e){}}},2500);
   // keep the whole built-in library available offline
   if('caches' in window)setTimeout(async()=>{for(const b of BUILTIN){try{const u='texts/'+b.id+'.json';if(!(await caches.match(u,{ignoreSearch:true})))await fetch(u);}catch(e){}}},4000);
 })();
