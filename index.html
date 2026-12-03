@@ -569,15 +569,15 @@ function setAside(){        // stop the current unit; its unread part becomes th
 // a book of dated entries: find where each calendar date's entry begins.
 // dates can sit in the section titles ("December 3rd"), or on a line of their own inside the text
 // (a heading or a short paragraph), as "December 3rd", "DECEMBER 3", or "3 December".
-const DATE_RE=new RegExp('^\\W*(?:(?:the\\s+)?('+MON_L.join('|')+')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?('+MON_L.join('|')+'))\\b','i');
+const DATE_RE=new RegExp('^\\W*(?:(?:the\\s+)?('+MON_L.join('|')+')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?![0-9])|(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?('+MON_L.join('|')+')\\b)','i');
 function dateKey(s){const x=DATE_RE.exec(s);if(!x)return null;const mo=(x[1]||x[4]).toLowerCase(),d=+(x[2]||x[3]);const m=MON_L.indexOf(mo)+1;if(!m||d<1||d>31)return null;return m+'-'+d;}
 function dateIndex(w){
   if(w.di)return w.di;
-  const byTitle=new Map(),byLine=new Map(),plain=x=>x.replace(/^[#>]/,'').replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/gi,' ').trim();
+  const byTitle=new Map(),byLine=new Map(),plain=x=>x.replace(/^[#>]/,'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/gi,' ').trim();
   w.sections.forEach((s,i)=>{
     const tl=(s.t||'').split(' · ');
     for(const part of tl.reverse()){const k=dateKey(part);if(k){if(!byTitle.has(k))byTitle.set(k,[i,0]);break;}}
-    s.p.forEach((raw,q)=>{const x=plain(raw);if(x.length>60)return;const k=dateKey(x);if(k&&!byLine.has(k)){
+    s.p.forEach((raw,q)=>{const x=plain(raw);if(x.length>140)return;const k=dateKey(x);if(k&&!byLine.has(k)){
       // an entry title just above the date line belongs to the entry
       const prev=q>0?s.p[q-1]:null;let at=[i,prev&&prev[0]==='#'&&!dateKey(plain(prev))?q-1:q];
       // a date line at the very end of a section introduces the next section's entry
@@ -590,7 +590,7 @@ function dateIndex(w){
   for(const[k,[s,q]]of m){
     const nx=starts.find(x=>x[0]>s||(x[0]===s&&x[1]>q));
     let es=s,ep;if(nx&&nx[0]===s)ep=nx[1];else ep=w.sections[s].p.length;
-    while(ep-1>q&&(w.sections[s].p[ep-1][0]==='#'||dateKey(plain(w.sections[s].p[ep-1])))&&plain(w.sections[s].p[ep-1]).length<=60)ep--;  // trailing date line / heading of the next entry
+    while(ep-1>q&&(w.sections[s].p[ep-1][0]==='#'||dateKey(plain(w.sections[s].p[ep-1])))&&plain(w.sections[s].p[ep-1]).length<=140)ep--;  // trailing date line / heading of the next entry
     rng.set(k,ep>=w.sections[s].p.length?[s,q,s+1,0]:[es,q,es,ep]);
   }
   return w.di=rng;
@@ -649,6 +649,12 @@ const CANON=[
   {k:'musonius',n:'Musonius Rufus\u2019s Lectures',a:/musonius/i,t:/lectures|sayings|fragments|discourses|.*/i},
   {k:'daily-stoic',n:'The Daily Stoic',a:/holiday|hanselman/i,t:/daily stoic/i}
 ];
+function canonOfTitle(t,g,author){
+  const parts=(t||'').split(' \u00B7 ').reverse().concat(g?[g]:[]);
+  for(const x of parts)for(const c of CANON)if(c.a.test(author||'')&&c.t.test(x)&&!(c.k==='musonius'))return c.k;
+  if(/musonius/i.test(author||''))return 'musonius';
+  return null;
+}
 function canonOf(w){
   if(w.builtin){const c=CANON.find(x=>x.b===w.id);return c?c.k:null;}
   const tries=w.part?[w.part.t,(S.books[w.book]||{}).title||'']:[w.title];
@@ -687,7 +693,11 @@ function suggestParts(sections,T,author){
   const key=s=>s.g||((s.t||'').includes(' \u00B7 ')?s.t.split(' \u00B7 ')[0]:'');
   // 1. the book's own grouping (top level of its contents), else runs of similar length
   let runs=[];
-  if(new Set(sections.map(key)).size>1){
+  const cs=sections.map(s=>canonOfTitle(s.t,s.g,author));
+  {let last=null;cs.forEach((c,i)=>{if(c)last=c;else if(last&&key(sections[i])===key(sections[i-1]||{}))cs[i]=last;});}
+  if(new Set(cs.filter(Boolean)).size>1){
+    sections.forEach((s,i)=>{const k=key(s)+'|'+(cs[i]||'');const r=runs[runs.length-1];if(r&&r.kk===k)r.b=i+1;else runs.push({kk:k,key:cs[i]?(CANON.find(c=>c.k===cs[i]).n.replace(/^the /,'').replace(/^./,m=>m.toUpperCase())):key(s),a:i,b:i+1});});
+  }else if(new Set(sections.map(key)).size>1){
     sections.forEach((s,i)=>{const k=key(s);const r=runs[runs.length-1];if(r&&r.key===k)r.b=i+1;else runs.push({key:k,a:i,b:i+1});});
   }else{
     sections.forEach((s,i)=>{const k=wc[i]<450?'short':wc[i]>1.3*T?'long':'piece';const r=runs[runs.length-1];if(r&&r.k0===k)r.b=i+1;else runs.push({k0:k,a:i,b:i+1});});
@@ -695,7 +705,7 @@ function suggestParts(sections,T,author){
     for(let i=runs.length-1;i>=0&&runs.length>1;i--){const r=runs[i];if(r.b-r.a<4){const j=i>0?i-1:i+1;runs[j].a=Math.min(runs[j].a,r.a);runs[j].b=Math.max(runs[j].b,r.b);runs.splice(i,1);}}
   }
   const canonName=nm=>{if(!nm)return null;const c=CANON.find(c=>c.a.test(author||'')&&c.t.test(nm));return c?c.k:null;};
-  for(const r of runs){r.k=kindOf(wc.slice(r.a,r.b),T);r.w=wc.slice(r.a,r.b).reduce((a,x)=>a+x,0);r.names=[r.key||''];r.c=canonName(r.key);}
+  for(const r of runs){r.k=kindOf(wc.slice(r.a,r.b),T);r.w=wc.slice(r.a,r.b).reduce((a,x)=>a+x,0);r.names=[r.key||''];r.c=cs[r.a]||canonName(r.key);}
   // 2. neighbouring groups that read the same way stay together
   const merged=[];for(const r of runs){const l=merged[merged.length-1];if(l&&l.k===r.k&&(!l.c||!r.c||l.c===r.c)){l.b=r.b;l.w+=r.w;l.names.push(r.key||'');l.c=l.c||r.c;}else merged.push({...r});}
   // 3. slivers (under 4% of the book) join a neighbour
@@ -1413,31 +1423,52 @@ function splitDoc(bl,tt,out){
   }
   push();
 }
+// a thin table of contents can leave a whole work in one section; its own headings divide it
+function resplitBig(sections,bookTitle){
+  const T=S.meta.target||1100,out=[];
+  for(const s of sections){
+    const P=s.p,hs=P.map((x,i)=>x[0]==='#'?i:-1).filter(i=>i>=0),words=P.reduce((a,x)=>a+wcount(x),0);
+    if(words<3*T||hs.length<3){out.push(s);continue;}
+    const pieces=[];let cur=null,pend=[];
+    const head=x=>x.slice(1).replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+    P.forEach((x,i)=>{
+      if(x[0]==='#'){if(cur&&cur.p.some(y=>y[0]!=='#')){pieces.push(cur);cur=null;}pend.push(head(x));return;}
+      if(!cur){const base=s.t&&s.t!==bookTitle?[s.t]:[];cur={t:base.concat(pend.slice(-2)).join(' \u00B7 ')||s.t,p:[],g:s.g};pend=[];}
+      cur.p.push(x);
+    });
+    if(cur&&cur.p.length)pieces.push(cur);
+    const ws=pieces.map(c=>c.p.reduce((a,x)=>a+wcount(x),0)).sort((a,b)=>a-b);
+    if(pieces.length>=3&&ws[Math.floor(ws.length/2)]>=150)out.push(...pieces.map(c=>{if(!c.g)delete c.g;return c;}));else out.push(s);
+  }
+  return out;
+}
 // books of short entries (Meditations, the Handbook): one section per entry, so a day's reading is a few entries.
 // entries are found from the book's own markup (each entry wrapped in its own section), from numbering (1., 2., 3.),
 // from many short sub-headings, or, for a work known to be entries, one paragraph per entry.
 const ENTRY_WORKS=['meditations','enchiridion','ep-fragments'];
 function splitEntries(sections,author,title){
   const plainP=x=>x.replace(/^[#>]/,'').replace(/<[^>]+>/g,'').trim(),wc=x=>wcount(x);
-  const known=(()=>{const c=CANON.find(c=>c.a.test(author||'')&&c.t.test(title||''));return c&&ENTRY_WORKS.includes(c.k);})();
+  const bookC=canonOfTitle(title,'',author);
   const out=[];
   for(const s of sections){
+    const sc=canonOfTitle(s.t,s.g,author)||bookC,known=ENTRY_WORKS.includes(sc);
     const P=s.p;let starts=null;
     const ok=st=>{if(!st||st.length<5)return false;const ws=st.map((a,i)=>P.slice(a,st[i+1]??P.length).reduce((x,y)=>x+wc(y),0)).sort((a,b)=>a-b);return ws[Math.floor(ws.length/2)]<450;};
     // 1. wrapped entries
     const eb=[...new Set((s.eb||[]).filter(i=>i<P.length))].sort((a,b)=>a-b);
     if(eb.length>=5){const st=eb[0]>0&&P.slice(0,eb[0]).some(x=>x[0]!=='#')?[0,...eb]:(eb[0]>0?[0,...eb.slice(1)]:eb);if(ok(st))starts=st;}
     // 2. numbered paragraphs (1. 2. 3. ...)
-    if(!starts){let last=0;const st=[];P.forEach((x,i)=>{const m=/^(\d{1,3})[.)]?\s+\S/.exec(plainP(x));if(m&&x[0]!=='#'&&(+m[1]===last+1||+m[1]===1)){st.push(i);last=+m[1];}});
-      if(st.length>=5&&st.length>=P.filter(x=>x[0]!=='#').length*.3){if(st[0]>0)st.unshift(0);if(ok(st))starts=st;}}
+    if(!starts&&known){let last=0;const st=[];P.forEach((x,i)=>{const m=/^(\d{1,3})(?:[.)]\s*|\s+)(?=[^\s\d])/.exec(plainP(x));if(m&&x[0]!=='#'&&((+m[1]>last&&+m[1]<=last+2)||+m[1]===1)){st.push(i);last=+m[1];}});
+      if(st.length>=5&&(st.length>=8||st.length>=P.filter(x=>x[0]!=='#').length*.3)){if(st[0]>0)st.unshift(0);if(ok(st))starts=st;}}
     // 3. many short sub-headings
-    if(!starts){const st=[];P.forEach((x,i)=>{if(x[0]==='#'&&plainP(x).length<80)st.push(i);});if(st.length>=5){if(st[0]>0&&P.slice(0,st[0]).some(x=>x[0]!=='#'))st.unshift(0);if(ok(st))starts=st;}}
+    if(!starts&&known){const st=[];P.forEach((x,i)=>{if(x[0]==='#'&&plainP(x).length<80)st.push(i);});if(st.length>=5){if(st[0]>0&&P.slice(0,st[0]).some(x=>x[0]!=='#'))st.unshift(0);if(ok(st))starts=st;}}
     // 4. a work known to be entries: each paragraph (a quotation stays with the entry before it)
     if(!starts&&known){const st=[];P.forEach((x,i)=>{if(x[0]!=='>'&&x[0]!=='#'&&!(i>0&&P[i-1][0]==='#'&&st.includes(i-1)))st.push(i);else if(x[0]==='#')st.push(i);});
       const st2=st.filter((a,i)=>!(P[a][0]!=='#'&&i>0&&P[st[i-1]][0]==='#'&&st[i-1]===a-1));if(ok(st2))starts=st2;}
     if(!starts){const c={...s};delete c.eb;out.push(c);continue;}
     starts.forEach((a,i)=>{const ps=P.slice(a,starts[i+1]??P.length);if(!ps.some(x=>x[0]!=='#'))return;
-      const h=ps[0][0]==='#'?plainP(ps[0]):'',num=(/^(\d{1,3})[.)]?\s/.exec(plainP(ps.find(x=>x[0]!=='#')||''))||[])[1];
+      if(i===0&&starts.length>1&&ps.reduce((x,y)=>x+wc(y),0)<12)return;   // a book's title line, not an entry
+      const h=ps[0][0]==='#'?plainP(ps[0]):'',num=(/^(\d{1,3})(?:[.)]\s*|\s+)(?=[^\s\d])/.exec(plainP(ps.find(x=>x[0]!=='#')||''))||[])[1];
       const lab=h&&h.length<40?h:num||String(out.filter(o=>o.from===s).length+1);
       const e={t:(s.t?s.t+' · ':'')+lab,p:h&&h.length<40?ps.slice(1):ps,from:s,e:1};if(s.g)e.g=s.g;out.push(e);});
   }
@@ -1454,8 +1485,8 @@ async function parseEpub(buf){
   const spineEl=opf.getElementsByTagNameNS('*','spine')[0];
   const spine=[...opf.getElementsByTagNameNS('*','itemref')].filter(i=>i.getAttribute('linear')!=='no').map(i=>man[i.getAttribute('idref')]).filter(x=>x&&/html|xml/.test(x.type));
   // table of contents, in order, with nesting depth
-  const toc={},ents=[];
-  const addE=(base,href,title,depth)=>{if(!href)return;const[f,fr]=href.split('#');const file=res(base,f);title=(title||'').replace(/\s+/g,' ').trim();if(!toc[file])toc[file]=title;ents.push({file,frag:fr?decodeURIComponent(fr):'',title,depth});};
+  const toc={},tocW={},ents=[];
+  const addE=(base,href,title,depth)=>{if(!href)return;const[f,fr]=href.split('#');const file=res(base,f);title=(title||'').replace(/\s+/g,' ').trim();if(!toc[file]||(!fr&&tocW[file]))toc[file]=title;if(!fr)tocW[file]=1;ents.push({file,frag:fr?decodeURIComponent(fr):'',title,depth});};
   const navI=Object.values(man).find(m=>/\bnav\b/.test(m.props));
   if(navI){
     const doc=htmlDoc(await z.text(navI.href)||'');
@@ -1477,7 +1508,7 @@ async function parseEpub(buf){
     const s=await z.text(it.href);if(!s)continue;
     const doc=htmlDoc(s),body=doc.body||doc.getElementsByTagName('body')[0];if(!body)continue;
     const ids=new Map(),bl=[];
-    ents.forEach((e,i)=>{if(e.file!==it.href)return;if(!e.frag){if(!bl.some(b=>b.mark!==undefined))bl.push({mark:i});return;}if(!ids.has(e.frag))ids.set(e.frag,[]);ids.get(e.frag).push(i);});
+    ents.forEach((e,i)=>{if(e.file!==it.href)return;if(!e.frag){if(!bl.some(b=>b.mark!==undefined&&ents[b.mark].title===e.title))bl.push({mark:i});return;}if(!ids.has(e.frag))ids.set(e.frag,[]);ids.get(e.frag).push(i);});
     walk(body,false,bl,ids);
     hits+=bl.filter(b=>b.mark!==undefined).length;
     docs.push({href:it.href,bl});
@@ -1517,9 +1548,15 @@ async function parseEpub(buf){
     return{name:el.textContent.replace(/\s+/g,' ').trim(),role,creator:el.localName==='creator'};});
   const aut=people.find(x=>x.creator&&(!x.role||x.role==='aut')),trl=people.find(x=>x.role==='trl');
   const title=md('title'),author=aut?aut.name:md('creator');
-  return{title,author,tr:trl?trl.name:'',sections:splitEntries(sections,author,title)};
+  // no translator in the book's details: look for "translated by ..." on the title and copyright pages
+  let tr=trl?trl.name:'';
+  if(!tr){const txt=docs.slice(0,8).map(d=>d.bl.filter(x=>x.t).slice(0,60).map(x=>plainOf(x.t)).join(' | ')).join(' | ');
+    const m=/\b[Tt]ranslat(?:ed|ion)\b[^|]{0,50}?\b[Bb]y\s*(?:\|\s*)?([A-Z][A-Za-z.\u2019'-]*(?:\s+[A-Z][A-Za-z.\u2019'-]*){1,3})/.exec(txt);
+    if(m){let n=m[1].trim().split(/\s+/);const stop=n.findIndex((w,i)=>i>=2&&/^(PENGUIN|BOOKS|PRESS|CLASSICS|THE|AND|WITH)$/i.test(w));if(stop>0)n=n.slice(0,stop);
+      if(n.length>=2&&n.length<=4)tr=n.map(w=>w===w.toUpperCase()&&w.length>2&&!/\./.test(w)?w[0]+w.slice(1).toLowerCase():w).join(' ');}}
+  return{title,author,tr,sections:splitEntries(resplitBig(sections,title),author,title)};
 }
-const FRONT=/^(front matter|cover|title ?page|half ?title|copyright|contents|table of contents|dedication|epigraph|acknowledg|index|notes?\b|endnotes|footnotes|bibliography|further reading|works cited|references|about the (author|translator|publisher|editor)|also by|other books|praise for|colophon|imprint|glossary|abbreviations|list of|maps?\b|illustrations|credits|newsletter|sign up|copyright page|uncopyright|introduction|preface|foreword|translator.s (note|preface|introduction)|a note on|note on the|a word on|chronology|suggestions for further|timeline)/i;
+const FRONT=/^(front matter|cover|title ?page|half ?title|copyright|contents|table of contents|dedication|epigraph|acknowledg|index|notes?\b|endnotes|footnotes|bibliography|further reading|works cited|references|about the (author|translator|publisher|editor)|also by|other books|praise for|colophon|imprint|glossary|abbreviations|list of|maps?\b|illustrations|credits|newsletter|sign up|copyright page|uncopyright|introduction|preface|foreword|translator.s (note|preface|introduction)|a note on|note on the|a word on|chronology|suggestions for further|timeline|editorial board|the modern library|index of)/i;
 let imp=null;
 function importSheet(){
   const on=imp.sections.filter(s=>s.on),words=on.reduce((a,s)=>a+s.words,0),T=S.meta.target||1100;
