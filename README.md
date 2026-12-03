@@ -63,6 +63,12 @@ needs iOS 16.4 or later. DRM-free EPUBs only.
 
 **try a sample.** on an imported book's page, *try a sample reading* shows a random example of what a day's reading from it will look like: an entry for a random date in a calendar book, a passage for a daily-passage book, or one day of a random piece for a book in rotation. tap *another sample* as often as you like. it's only a check that the book was split sensibly. samples don't touch your progress or today's reading.
 
+## your place in a reading
+
+stoa remembers the paragraph you stopped at in the day's reading, in page or scroll mode, and syncs it through Dropbox, so the phone and the iPad open at the same spot even though their pages differ. *begin reading* becomes *continue where you stopped*. a part you didn't finish comes back the next day (stoa only moves on when you tap *done for today*) and opens where you left off.
+
+in a reading spread over several days, **← day N: finish the part before** opens the previous day's part, for when you tapped done before finishing it. it's just for reading: your progress doesn't change. at its end, *on to today's reading* takes you on.
+
 ## kept passages
 
 select any words in a reading and tap **keep this passage**. the **kept** tab lists them; *export .md* or *copy all* gives markdown blockquotes with author, work and section, ready for your commonplace book.
@@ -86,6 +92,8 @@ under the player: **− 15s**, a speed button (tap to step through 1×, 1.25×, 
 
 state is `/stoa/state.json`, books are `/stoa/books/<id>.json`. each device merges its changes, so two devices open at once is safe.
 
+
+connecting a new device: what that device set up on its own before connecting (its own reading and practice for today) gives way to what your other devices already have, so connecting never changes your day.
 ## notes folder (Obsidian or any markdown notes in Dropbox)
 
 if your notes live in Dropbox (an Obsidian vault synced with the Remotely Save plugin, or any folder of markdown files), stoa can write into it on every sync. once Dropbox is connected: more → notes folder → choose a folder.

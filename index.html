@@ -382,11 +382,12 @@ const sunday=t=>{const d=parseD(t);return addDays(t,(7-d.getDay())%7);};
 const dayOfYear=t=>{const d=parseD(t);return Math.round((d-new Date(d.getFullYear(),0,1))/864e5)+1;};
 
 /* ---------- state ---------- */
-const MAPS=['works','days','kept','cards','books','pods'],ONE=['rot','prac','meta'];
+const MAPS=['works','days','kept','cards','books','pods'],ONE=['rot','prac','meta','place'];
 const blank=()=>({works:{},days:{},kept:{},cards:{},books:{},pods:{},
   rot:{cur:null,pin:null,last:null,cycle:0,updatedAt:0},
   prac:{order:[],i:0,hold:null,updatedAt:0},
-  meta:{target:1100,eve:'19:00',updatedAt:0}});
+  meta:{target:1100,eve:'19:00',updatedAt:0},
+  place:{m:{},updatedAt:0}});
 function norm(o){
   const b=blank();o=o&&typeof o==='object'?o:{};
   for(const k of MAPS)if(o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))b[k]=o[k];
@@ -414,6 +415,14 @@ function mergeDay(x,y){
 const merge=(a,b)=>{const o={};for(const k of MAPS)o[k]=mergeMap(a[k],b[k]);
   const dd={};for(const k of new Set([...Object.keys(a.days||{}),...Object.keys(b.days||{})]))dd[k]=mergeDay((a.days||{})[k],(b.days||{})[k]);o.days=dd;
   for(const k of ONE)o[k]=newer(a[k],b[k]);return o;};
+// a device's first sync: what it set up on its own before connecting (today's reading and practice,
+// its place in the rotation) gives way to what your other devices already have
+function joinMerge(local,remote){
+  const o=merge(local,remote);
+  for(const[k,d]of Object.entries(remote.days||{}))if(d){const l=(local.days||{})[k];o.days[k]=l&&l.done&&!d.done?mergeDay(d,l):d;}
+  for(const k of ONE)if(remote[k]&&remote[k].updatedAt)o[k]=remote[k];
+  return o;
+}
 
 const FONTS={iowan:["Iowan","'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif"],charter:["Charter","Charter,'Bitstream Charter','Iowan Old Style',Georgia,serif"],palatino:["Palatino","Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif"],georgia:["Georgia","Georgia,'Times New Roman',serif"],newyork:["New York","ui-serif,'New York','Iowan Old Style',Georgia,serif"],sans:["Sans","-apple-system,system-ui,'Helvetica Neue',Arial,sans-serif"]};
 const WIDTHS={narrow:['narrow','28em'],medium:['medium','34em'],wide:['wide','100%']};
@@ -897,12 +906,17 @@ function vToday(){
       h+=`<h1 class="wt">${esc(m.title)}</h1>${rd.label?`<div class="wsub">${esc(rd.label)}</div>`:''}<div class="by">${byline(m)}</div>`;
       if(!w)h+=`<p class="dim small">${m.local?'loading\u2026':'this book hasn\u2019t reached this device yet. it will after the next dropbox sync.'}</p>`;
       else if(paged()){
-        const pg=L.bpg&&L.bpg.k===t+'|'+rd.w?L.bpg.i:0;
+        const go=started(pkey(rd.w,rd.r),rd.r);
         if(d.done)h+=`<button class="link" data-act="book">read it again</button>`;
-        else h+=`<button class="tease" data-act="book">${esc(teaser(w,rd.r))}</button><button class="beginbtn" data-act="book">${pg>0?'continue reading \u00B7 page '+(pg+1):'begin reading'} \u2192</button>`;
+        else h+=`<button class="tease" data-act="book">${esc(teaser(w,rd.r))}</button><button class="beginbtn" data-act="book">${go?'continue where you stopped':'begin reading'} \u2192</button>`;
+        if(prevPart(rd))h+=`<p style="margin-top:14px"><button class="link" data-act="bookprev">\u2190 day ${rd.n-1}: finish the part before</button></p>`;
       }
       else if(d.done&&!readOpen)h+=`<button class="link" data-act="reopen">show today\u2019s reading again</button>`;
-      else h+=textHtml(w,rd.w,rd.r);
+      else{
+        if(prevPart(rd))h+=`<p style="margin:0 0 14px"><button class="link" data-act="readprev">\u2190 day ${rd.n-1}: finish the part before</button></p>`;
+        if(!d.done&&started(pkey(rd.w,rd.r),rd.r))h+=`<p style="margin:0 0 14px"><button class="link" data-act="readjump">continue where you stopped \u2193</button></p>`;
+        h+=textHtml(w,rd.w,rd.r);
+      }
     }
   }
   h+=`<div class="row"><button class="link" data-act="another">read another</button></div></section>`;
@@ -1168,6 +1182,44 @@ function connectSheet(){
 <div class="btns"><button class="go" data-act="docon">connect</button><button data-act="close">cancel</button></div>`);
 }
 
+/* ---------- where you are in a reading ---------- */
+// remembered as the paragraph at the top of the page (pages differ between phone and iPad), per reading
+// (work + range, so a part carried over to the next day opens where you stopped), synced through dropbox
+const pkey=(w,r)=>w+'|'+r.join(',');
+function placeGet(k){const a=(L.place||{})[k],b=((S.place||{}).m||{})[k];return !a?b:!b?a:(b.at||0)>(a.at||0)?b:a;}
+const newest8=m=>Object.fromEntries(Object.entries(m).sort((x,y)=>(y[1].at||0)-(x[1].at||0)).slice(0,8));
+let placeT=null;
+function placeSet(k,s,p,f){
+  f=Math.round((f||0)*100)/100;const cur=placeGet(k);if(cur&&cur.s===s&&cur.p===p&&(cur.f||0)===f)return;
+  L.place=newest8({...(L.place||{}),[k]:{s,p,f,at:Date.now()}});lsave();
+  clearTimeout(placeT);placeT=setTimeout(placeFlush,15000);
+}
+function placeFlush(){
+  clearTimeout(placeT);placeT=null;const m={...((S.place||{}).m||{})};let ch=false;
+  for(const[k,v]of Object.entries(L.place||{}))if(!m[k]||(m[k].at||0)<(v.at||0)){m[k]=v;ch=true;}
+  if(ch){S.place=stamp({m:newest8(m)});save();}
+}
+const started=(k,r)=>{const pl=placeGet(k);return !!pl&&!(pl.s===r[0]&&pl.p===r[1]&&!pl.f);};
+// how far into a paragraph split across pages: share of its height on earlier pages
+const fragsOf=(el,x0)=>[...el.getClientRects()].map(q=>({x:q.left-x0,h:q.height}));
+// the part before today's in a multi-day reading (to finish it), while the rotation still holds it
+function prevPart(rd){
+  const c=S.rot.cur;if(!rd||!(rd.n>1)||!c||c.w!==rd.w)return null;
+  const i=c.chunks.findIndex(x=>JSON.stringify(x)===JSON.stringify(rd.r));
+  return i>0?c.chunks[i-1]:null;
+}
+// scroll mode: note the paragraph at the top of the screen
+let scT=0;
+addEventListener('scroll',()=>{
+  if(BK||paged()||view!=='today')return;const n=Date.now();if(n-scT<700)return;scT=n;
+  const t=today(),d=S.days[t],rd=d&&d.reading;if(!rd)return;
+  const tx=document.querySelector('#app .text[data-w="'+CSS.escape(rd.w)+'"]');if(!tx)return;
+  const els=tx.querySelectorAll('[data-s]');let top=null;
+  for(const el of els){const b=el.getBoundingClientRect();if(b.bottom>70){top=el;break;}}
+  if(top&&tx.getBoundingClientRect().top<70){const b=top.getBoundingClientRect();placeSet(pkey(rd.w,rd.r),+top.dataset.s,+top.dataset.p,b.height?Math.max(0,(70-b.top)/b.height):0);}
+},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&placeT)placeFlush();});
+
 /* ---------- book: today's reading as turnable pages ---------- */
 const paged=()=>L.page!=='scroll';
 function teaser(w,r){
@@ -1177,20 +1229,23 @@ function teaser(w,r){
   return '';
 }
 let BK=null,bkSel=false,bkT=null,bkRz=0;
-function bookOpen(){
+function bookOpen(prev){
   const t=today(),d=S.days[t],rd=d&&d.reading,m=rd&&wmeta(rd.w),w=rd&&cache.get(rd.w);if(!w||!m)return;
-  const key=t+'|'+rd.w;
-  book.innerHTML=`<div class="bh"><button class="link" data-act="bookclose">\u2190 today</button><span class="bt">${esc(m.title)}</span><button class="link" data-act="reader" aria-label="reading settings">Aa</button></div>
-<div class="pgv"><div class="pgc"><h1 class="wt">${esc(m.title)}</h1>${rd.label?`<div class="wsub">${esc(rd.label)}</div>`:''}<div class="by">${byline(m)}</div>${textHtml(w,rd.w,rd.r)}<div class="endpg">\u00B7 end of today\u2019s reading \u00B7<br><button class="link" data-act="bookclose">back to today \u2192</button></div></div></div>
+  const r=prev?prevPart(rd):rd.r;if(!r)return;
+  const key=pkey(rd.w,r),lb=prev?labelFor(w,r):rd.label;
+  const end=prev?`\u00B7 end of day ${rd.n-1} \u00B7<br><button class="link" data-act="book">on to today\u2019s reading \u2192</button>`:`\u00B7 end of today\u2019s reading \u00B7<br><button class="link" data-act="bookclose">back to today \u2192</button>`;
+  book.innerHTML=`<div class="bh"><button class="link" data-act="bookclose">\u2190 today</button><span class="bt">${esc(m.title)}${prev?' \u00B7 day '+(rd.n-1):''}</span><button class="link" data-act="reader" aria-label="reading settings">Aa</button></div>
+<div class="pgv"><div class="pgc"><h1 class="wt">${esc(m.title)}</h1>${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}${prev?' \u00B7 day '+(rd.n-1)+' of '+rd.of:''}</div>${textHtml(w,rd.w,r)}<div class="endpg">${end}</div></div></div>
 <div class="bf"><span class="pgn"></span></div>`;
   book.hidden=false;document.body.classList.add('booking');
-  BK={key,i:L.bpg&&L.bpg.k===key?L.bpg.i:0,n:0,W:0,G:0};
+  const pl=placeGet(key);
+  BK={key,day:t,w:rd.w,prev:!!prev,i:0,n:0,W:0,G:0,want:pl&&started(key,r)?pl:null};
   bookWire();bookLayout();
 }
-function bookClose(){book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');render();}
+function bookClose(){if(placeT)placeFlush();book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');render();}
 function bookSync(){ // after a render: close if today's reading changed, else re-measure
   const t=today(),d=S.days[t],rd=d&&d.reading;
-  if(!rd||t+'|'+rd.w!==BK.key){book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');return;}
+  if(!rd||t!==BK.day||rd.w!==BK.w||(!BK.prev&&pkey(rd.w,rd.r)!==BK.key)||(BK.prev&&!prevPart(rd))){book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');return;}
   bookLayout();
 }
 function bookLayout(){
@@ -1201,17 +1256,25 @@ function bookLayout(){
   const last=c.lastElementChild,span=last.getBoundingClientRect().right-c.getBoundingClientRect().left;
   const n=Math.max(1,Math.ceil((span-2)/(W+G)));
   if(oldN&&n!==oldN&&frac!==null)BK.i=Math.round(frac*(n-1));
-  BK.n=n;BK.W=W;BK.G=G;bookGo(BK.i,false);
+  BK.n=n;BK.W=W;BK.G=G;
+  if(BK.want){const el=c.querySelector(`[data-s="${BK.want.s}"][data-p="${BK.want.p}"]`);if(el){const fr=fragsOf(el,c.getBoundingClientRect().left),tot=fr.reduce((a,q)=>a+q.h,0),goal=(BK.want.f||0)*tot;let acc=0,at=fr[0];
+      for(const q of fr){if(acc+q.h>goal+1){at=q;break;}acc+=q.h;}if(at)BK.i=Math.floor((at.x+2)/(W+G));}BK.want=null;}
+  bookGo(BK.i,false);
 }
 function bookGo(i,anim=true){
   if(!BK)return;i=Math.max(0,Math.min(BK.n-1,i));BK.i=i;
   const c=book.querySelector('.pgc');if(!c)return;
   c.style.transition=anim?'':'none';c.style.transform=`translate3d(${-i*(BK.W+BK.G)}px,0,0)`;
   book.querySelector('.pgn').textContent=(i+1)+' of '+BK.n;
-  L.bpg={k:BK.key,i};lsave();
+  // the paragraph at the top of this page (measured within the text, so a page-turn animation doesn't matter)
+  const x0=c.getBoundingClientRect().left,edge=i*(BK.W+BK.G)+1;
+  for(const el of c.querySelectorAll('[data-s]')){if(el.getBoundingClientRect().right-x0>edge){
+    const fr=fragsOf(el,x0),tot=fr.reduce((a,q)=>a+q.h,0),before=fr.filter(q=>q.x<edge-2).reduce((a,q)=>a+q.h,0);
+    placeSet(BK.key,+el.dataset.s,+el.dataset.p,tot?before/tot:0);break;}}
 }
 function bookWire(){
-  const v=book.querySelector('.pgv'),c=book.querySelector('.pgc');let tx=null;
+  if(book.dataset.wired)return;book.dataset.wired='1';
+  let tx=null;
   const selNow=()=>{const s=getSelection();return !!(s&&!s.isCollapsed);};
   const z=book;
   z.addEventListener('pointerdown',()=>{bkSel=selNow();});
@@ -1227,7 +1290,7 @@ function bookWire(){
       else if(Math.abs(dy)>14){tx=null;return;}
       else return;
     }
-    e.preventDefault();
+    e.preventDefault();const c=book.querySelector('.pgc');if(!c)return;
     const edge=(BK.i===0&&dx>0)||(BK.i===BK.n-1&&dx<0);
     c.style.transition='none';c.style.transform=`translate3d(${-BK.i*(BK.W+BK.G)+(edge?dx/3:dx)}px,0,0)`;
   },{passive:false});
@@ -1938,6 +2001,12 @@ const H={
   ralign(a){L.align=a.dataset.v;lsave();applyLook();readerSheet();},
   rpage(a){L.page=a.dataset.v;lsave();readerSheet();},
   book(){bookOpen();},
+  bookprev(){bookOpen(true);},
+  readjump(){const t=today(),rd=S.days[t]&&S.days[t].reading;if(!rd)return;const pl=placeGet(pkey(rd.w,rd.r));if(!pl)return;
+    const el=document.querySelector(`#app .text[data-w="${CSS.escape(rd.w)}"] [data-s="${pl.s}"][data-p="${pl.p}"]`);if(el){const b=el.getBoundingClientRect();scrollTo({top:b.top+scrollY+(pl.f||0)*b.height-70,behavior:'smooth'});}},
+  async readprev(){const t=today(),rd=S.days[t]&&S.days[t].reading,r=prevPart(rd);if(!r)return;let w;try{w=await getWork(rd.w);}catch(e){return;}const m=wmeta(rd.w);if(!m)return;const lb=labelFor(w,r);
+    openSheet(`<div class="lbl">day ${rd.n-1} of ${rd.of}<span>~${mins(wordsIn(w,r))} min</span></div><h1 class="wt">${esc(m.title)}</h1>${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}</div>${textHtml(w,rd.w,r)}
+<div class="btns"><button class="go" data-act="close">on to today\u2019s reading</button></div>`);},
   bookclose(){bookClose();},
   rdefault(){Object.assign(L,{size:19,font:'iowan',lh:1.62,width:'medium',margin:'normal',align:'left',page:'pages'});lsave();applyLook();readerSheet();},
   practices(){practicesSheet();},
@@ -2067,13 +2136,14 @@ async function sync(manual){
     const path=P()+'/state.json';
     for(let i=0;i<3;i++){
       const r=await dbxDown(path),before=canon(S);
-      if(r.data)S=merge(S,norm(r.data));
+      if(r.data)S=D.joined===0?joinMerge(S,norm(r.data)):merge(S,norm(r.data));
       localStorage.setItem(KEY,JSON.stringify(S));
       if(canon(S)!==before)changed=true;
       if(r.data&&canon(norm(r.data))===canon(S))break;
       const mode=!r.data?{'.tag':'add'}:r.rev?{'.tag':'update',update:r.rev}:{'.tag':'overwrite'};
       if(await dbxUp(path,S,mode))break;
     }
+    if(D.joined===0){D.joined=1;dsave();}
     if(await syncBooks())changed=true;
     setSS('synced '+hm(Date.now()));
     await obsWrite();
@@ -2093,13 +2163,14 @@ async function oauthReturn(){
     const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,grant_type:'authorization_code',code_verifier:D.verifier,client_id:D.appKey,redirect_uri:REDIRECT})});
     const j=await r.json();
     if(!r.ok||!j.refresh_token)throw new Error(JSON.stringify(j).slice(0,160));
-    D.access=j.access_token;D.exp=Date.now()+j.expires_in*1000;D.refresh=j.refresh_token;delete D.verifier;dsave();
+    D.access=j.access_token;D.exp=Date.now()+j.expires_in*1000;D.refresh=j.refresh_token;delete D.verifier;D.joined=0;dsave();
     view='more';
   }catch(e){setSS('connect failed',String(e.message||e));}
 }
 
 /* ---------- boot ---------- */
 let curDay=today(),curEve=eveDue();
+if(D.refresh&&D.joined===undefined){D.joined=1;dsave();}   // connected before this rule existed
 (async()=>{
   applyLook();render();
   await oauthReturn();
