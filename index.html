@@ -146,8 +146,11 @@ textarea{resize:vertical;min-height:90px;line-height:1.5;font-family:var(--serif
 #player .pt2{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--dim);margin-bottom:6px}
 #player .pt2 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #player audio{width:100%;height:36px}
-body.playing #app{padding-bottom:170px}
-body.playing #keepbar{bottom:calc(100px + env(safe-area-inset-bottom))}
+#player .pc{display:flex;justify-content:space-between;margin-top:4px}
+#player .pc button{font-family:var(--mono);font-size:12px;color:var(--dim);padding:8px 10px;min-width:64px}
+#player .pc button:first-child{text-align:left;padding-left:0}#player .pc button:last-child{text-align:right;padding-right:0}
+body.playing #app{padding-bottom:210px}
+body.playing #keepbar{bottom:calc(136px + env(safe-area-inset-bottom))}
 body.playing #msg{bottom:calc(150px + env(safe-area-inset-bottom))}
 /* keep bar + message */
 #keepbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);border:1px solid var(--hi);border-radius:2px;padding:12px 26px;font-size:13px;z-index:7;box-shadow:0 2px 14px rgba(0,0,0,.35)}
@@ -169,7 +172,7 @@ body.playing #msg{bottom:calc(150px + env(safe-area-inset-bottom))}
 <div id="book" hidden></div>
 <div id="sheet" hidden></div>
 <button id="keepbar" hidden>keep this passage</button>
-<div id="player" hidden><div class="pi"><div class="pt2"><span id="pl-t"></span><button class="link" data-act="plclose" style="padding:0">close</button></div><audio id="pl-a" controls preload="metadata"></audio></div></div>
+<div id="player" hidden><div class="pi"><div class="pt2"><span id="pl-t"></span><button class="link" data-act="plclose" style="padding:0">close</button></div><audio id="pl-a" controls preload="metadata"></audio><div class="pc"><button data-act="plskip" data-s="-15">− 15s</button><button data-act="plrate" id="pl-r">1×</button><button data-act="plskip" data-s="30">+ 30s</button></div></div></div>
 <div id="msg"></div>
 <input type="file" id="epubfile" accept=".epub,application/epub+zip" multiple hidden>
 <input type="file" id="restorefile" accept=".json,application/json" hidden>
@@ -1724,27 +1727,48 @@ function listenHtml(){
       h+=`<div class="show">${esc(p.name)}</div>`;
       if(!c)h+='<p class="dim small">loading episodes\u2026</p>';
       else if(!c.eps.length)h+='<p class="dim small">no episodes found.</p>';
-      else h+=c.eps.map(e=>{const pos=L.pp[e.id];const st=pos&&pos.done?'played':pos&&pos.t>30?Math.round(pos.t/60)+'m in':'';
+      else h+=c.eps.map(e=>{const pos=posOf(p.id,e.id);const st=pos&&pos.done?'played':pos&&pos.t>30?Math.round(pos.t/60)+'m in':'';
         return `<button class="ep${curEp&&curEp.id===e.id?' on':''}" data-act="play" data-p="${esc(p.id)}" data-e="${esc(e.id)}"><span>${esc(e.t)}</span><span class="m">${e.date?dLabel(e.date):''}${e.ms?' \u00B7 '+dur(e.ms):''}${st?'<br>'+st:''}</span></button>`;}).join('');
     }
   }
   return h+'</section>';
 }
-const audio=$('#pl-a'),player=$('#player');let curEp=null,ppT=0;
+const audio=$('#pl-a'),player=$('#player');let curEp=null,ppT=0,ppS=0,swapping=false;
+// where you are in an episode: kept on this device every few seconds, and in the synced state
+// (so the other device picks up there) on pause, at the end, on leaving the app, and every few minutes
+const posOf=(pid,eid)=>{const a=L.pp[eid],p=S.pods[pid],b=p&&p.pp&&p.pp[eid];return !a?b:!b?a:(b.at||0)>(a.at||0)?b:a;};
+function posSync(){
+  if(!curEp)return;const p=S.pods[curEp.pid],a=L.pp[curEp.id];if(!p||!a)return;
+  const pp={...(p.pp||{}),[curEp.id]:a};const keep=Object.entries(pp).sort((x,y)=>(y[1].at||0)-(x[1].at||0)).slice(0,30);
+  S.pods[curEp.pid]=stamp({...p,pp:Object.fromEntries(keep)});ppS=Date.now();save();
+}
+const RATES=[1,1.25,1.5,1.75,2],rate=()=>RATES.includes(L.prate)?L.prate:1;
+function applyRate(){const r=rate();audio.defaultPlaybackRate=r;audio.playbackRate=r;$('#pl-r').textContent=String(r).replace(/^0/,'')+'\u00d7';}
+function skip(sec){if(!curEp||!isFinite(audio.duration))return;audio.currentTime=Math.max(0,Math.min(audio.duration-1,audio.currentTime+sec));}
 function playEp(pid,eid){
   const p=S.pods[pid],c=L.pe[pid],e=c&&c.eps.find(x=>x.id===eid);if(!e)return;
   if(curEp&&curEp.id===e.id){audio.paused?audio.play().catch(()=>{}):audio.pause();return;}
-  curEp={...e,show:p?p.name:''};
+  if(curEp&&audio.currentTime>0){ppNow();posSync();}swapping=true;
+  curEp={...e,pid,show:p?p.name:''};
   $('#pl-t').textContent=(p?p.name+' \u00B7 ':'')+e.t;
   audio.src=e.url;player.hidden=false;document.body.classList.add('playing');
-  const pos=L.pp[e.id];
-  audio.addEventListener('loadedmetadata',()=>{if(pos&&pos.t&&!pos.done&&pos.t<audio.duration-5)audio.currentTime=pos.t;},{once:true});
+  const pos=posOf(pid,e.id);applyRate();
+  audio.addEventListener('loadedmetadata',()=>{if(pos&&pos.t&&!pos.done&&pos.t<audio.duration-5)audio.currentTime=pos.t;applyRate();swapping=false;},{once:true});
   audio.play().catch(()=>{});
-  if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:e.t,artist:curEp.show,artwork:p&&p.art?[{src:p.art,sizes:'600x600'}]:[]});}catch(err){}
+  if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:e.t,artist:curEp.show,artwork:p&&p.art?[{src:p.art,sizes:'600x600'}]:[]});
+    // lock screen: skip back 15s / ahead 30s instead of previous / next
+    const ms=navigator.mediaSession,on=(k,f)=>{try{ms.setActionHandler(k,f);}catch(err){}};
+    on('play',()=>audio.play().catch(()=>{}));on('pause',()=>audio.pause());
+    on('seekbackward',d=>skip(-((d&&d.seekOffset)||15)));on('seekforward',d=>skip((d&&d.seekOffset)||30));
+    on('seekto',d=>{if(d&&isFinite(d.seekTime))audio.currentTime=d.seekTime;});on('previoustrack',null);on('nexttrack',null);}catch(err){}
   render();
 }
-audio.addEventListener('timeupdate',()=>{if(!curEp)return;const n=Date.now();if(n-ppT<5000)return;ppT=n;L.pp[curEp.id]={t:Math.floor(audio.currentTime),done:audio.duration&&audio.currentTime>audio.duration-30};lsave();});
-audio.addEventListener('ended',()=>{if(curEp){L.pp[curEp.id]={t:0,done:true};lsave();softRender();}});
+const ppNow=()=>{L.pp[curEp.id]={t:Math.floor(audio.currentTime),done:!!(audio.duration&&audio.currentTime>audio.duration-30),at:Date.now()};lsave();};
+audio.addEventListener('timeupdate',()=>{if(!curEp||swapping)return;const n=Date.now();if(n-ppT<5000)return;ppT=n;ppNow();if(n-ppS>300e3)posSync();});
+audio.addEventListener('pause',()=>{if(curEp&&!swapping&&audio.currentTime>0){ppNow();posSync();}});
+audio.addEventListener('play',()=>{if(audio.playbackRate!==rate())applyRate();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&curEp&&audio.currentTime>0){ppNow();posSync();}});
+audio.addEventListener('ended',()=>{if(curEp){L.pp[curEp.id]={t:0,done:true,at:Date.now()};lsave();posSync();softRender();}});
 function podsSheet(results,q){
   const ps=podList();
   openSheet(`<h2>podcasts</h2>
@@ -1940,7 +1964,9 @@ const H={
   poddel(a){const id=a.dataset.id;if(!S.pods[id])return;S.pods[id]=stamp({...S.pods[id],deleted:true});delete L.pe[id];lsave();save();podsSheet(podResults);},
   listen(){listenOpen=!listenOpen;render();if(listenOpen)refreshPods();},
   play(a){playEp(a.dataset.p,a.dataset.e);},
-  plclose(){audio.pause();audio.removeAttribute('src');audio.load();curEp=null;player.hidden=true;document.body.classList.remove('playing');render();},
+  plskip(a){skip(+a.dataset.s);},
+  plrate(){const i=RATES.indexOf(rate());L.prate=RATES[(i+1)%RATES.length];lsave();applyRate();},
+  plclose(){if(curEp&&audio.currentTime>0){ppNow();posSync();}audio.pause();audio.removeAttribute('src');audio.load();curEp=null;player.hidden=true;document.body.classList.remove('playing');render();},
   exportjson(){exportJson();},
   restore(){$('#restorefile').click();},
   connect(){connectSheet();},

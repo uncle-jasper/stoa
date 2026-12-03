@@ -75,6 +75,8 @@ select any words in a reading and tap **keep this passage**. the **kept** tab li
 
 more → **podcasts** → search a show by name and add it. the latest 3 episodes of each appear under *listen* on the today page, with a player that keeps going while you move around the app and remembers where you stopped. shows are looked up in Apple's public podcast directory; audio streams from the show's own host.
 
+under the player: **− 15s**, a speed button (tap to step through 1×, 1.25×, 1.5×, 1.75×, 2×; remembered on each device) and **+ 30s**. the lock screen shows the same skip buttons. your place in each episode syncs through Dropbox when you pause, finish, close the player or leave the app, so you can stop on the phone and carry on on the iPad.
+
 ## sync with Dropbox (optional)
 
 1. in the Dropbox App Console, reuse tick's app or create one. under Permissions enable `files.content.read` and `files.content.write`.
