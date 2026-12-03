@@ -601,6 +601,9 @@ function passageRange(w,id,t){
   let[s,p]=st.ppos||[0,0];
   if(s<n&&p>=w.sections[s].p.length){s++;p=0;}
   if(s>=n){s=0;p=0;}
+  return passageAt(w,s,p);
+}
+function passageAt(w,s,p){
   const sw=w.sw[s],rest=sw.slice(p).reduce((a,x)=>a+x,0);
   if(rest<=600)return[s,p,s+1,0];
   let acc=0,q=p;while(q<sw.length&&acc<250){acc+=sw[q];q++;}
@@ -1067,11 +1070,40 @@ async function workSheet(id){
 ${st.mode==='passage'&&w&&(w.sections.length>=300||dateIndex(w).size>=200)?`<p style="margin-top:12px"><button class="link" data-act="bydate" data-id="${esc(id)}">${st.byDate?'[x]':'[ ]'} follow the calendar (today\u2019s dated entry, or one section per day of the year)</button></p>`:''}
 ${partsBlock(id,m,st,w)}
 <p class="small" style="margin-top:18px">${esc(prog)}</p>
+${!m.builtin&&w?`<p style="margin-top:8px"><button class="link" data-act="sample" data-id="${esc(id)}">try a sample reading \u2192</button></p>`:''}
 ${m.local&&st.mode!=='off'?`<div class="btns" style="margin-top:12px">${st.mode==='pool'?`<button data-act="pin" data-id="${esc(id)}">read this next</button>${dn?'':`<button data-act="startnow" data-id="${esc(id)}">start it today</button>`}`:''}<button data-act="wreset" data-id="${esc(id)}">back to the beginning</button></div>`:''}
 ${w&&!(st.mode==='passage'&&st.byDate)?`<label for="w-from">start from</label><select id="w-from">${secs}</select><div class="btns" style="margin-top:10px"><button data-act="wfrom" data-id="${esc(id)}">${st.mode==='passage'?'continue passages from here':'read from here next'}</button></div>`:''}
 ${m.builtin?'':`<label for="b-title">title${m.book?' of the book':''}</label><input id="b-title" value="${esc(m.book?S.books[m.book].title:m.title)}"><label for="b-author">author</label><input id="b-author" value="${esc(m.author)}"><label for="b-tr">translator (optional)</label><input id="b-tr" value="${esc(m.tr)}"><div class="btns" style="margin-top:12px"><button class="go" data-act="bsave" data-id="${esc(id)}">save details</button><button class="danger" data-act="bdel" data-id="${esc(id)}">remove book</button></div>`}
 <div class="err"></div><div class="btns"><button data-act="close">close</button></div>`);
   if(w&&st.pos[0]<w.sections.length){const sel=$('#w-from');if(sel)sel.value=String(st.mode==='passage'?Math.min((st.ppos||[0])[0],w.sections.length-1):st.pos[0]);}
+}
+
+// a random example of how stoa serves this book, to check it was split well. changes nothing.
+let lastSample='';
+async function sampleSheet(id){
+  let m=wmeta(id);if(!m)return;
+  const b=m.whole&&S.books[id];if(b&&b.parts&&b.parts.length>1)m=wmeta(id+'~'+pick(b.parts).a)||m;
+  let w;try{w=await getWork(m.id);}catch(e){return flash('couldn\u2019t open that book',0,1);}
+  const st=W(m.id),T=S.meta.target||1100;let r=null,how='',us=null;
+  for(let tries=0;tries<6;tries++){
+  if(st.mode==='passage'&&st.byDate&&dateIndex(w).size>=200){
+    const k=pick([...dateIndex(w).keys()]),[mo,d]=k.split('-');r=dateIndex(w).get(k).slice();how='the entry for '+MON_L[mo-1][0].toUpperCase()+MON_L[mo-1].slice(1)+' '+d;
+  }else if(st.mode==='passage'){
+    const ok=w.sections.map((x,i)=>i).filter(i=>w.sw[i].some(n=>n>0));if(!ok.length)return flash('nothing to read in that book',0,1);
+    r=passageAt(w,pick(ok),0);how='a daily passage';
+  }else{
+    if(!us){us=[];let pos=[0,0];
+    for(let g=0;g<5000;g++){const u=unitFrom(w,pos,T);if(!u)break;us.push(u);const nx=[u.r[2],u.r[3]];if(nx[0]===pos[0]&&nx[1]===pos[1])break;pos=nx;}}
+    if(!us.length)return flash('nothing to read in that book',0,1);
+    const u=pick(us),ch=chunksOf(w,u.r,T),i=Math.floor(Math.random()*ch.length);r=ch[i];
+    how=ch.length>1?'day '+(i+1)+' of '+ch.length+' of this piece':'one sitting';
+  }
+  if(String(r)!==lastSample)break;}
+  lastSample=String(r);
+  const lb=labelFor(w,r);
+  openSheet(`<div class="lbl">sample<span>${esc(how)} \u00B7 ~${mins(wordsIn(w,r))} min</span></div>
+<h1 class="wt">${esc(m.title)}</h1>${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}</div>${textHtml(w,m.id,r).replace(/ data-w="[^"]*"/,'')}
+<div class="btns"><button class="go" data-act="sample" data-id="${esc(id)}">another sample</button><button data-act="work" data-id="${esc(id)}">back</button></div><p class="dim small" style="margin-top:18px">a test of how stoa splits this book. samples don\u2019t change your reading.</p>`);
 }
 
 function daySheet(ds){
@@ -1314,7 +1346,7 @@ async function saveFile(name,text,type){
 const keepbar=$('#keepbar');let selInfo=null,hideT=null;
 document.addEventListener('selectionchange',()=>{
   const sel=getSelection(),txt=sel&&!sel.isCollapsed?sel.toString().trim():'';
-  const node=sel&&sel.anchorNode,el=node?(node.nodeType===1?node:node.parentElement):null,host=el&&el.closest('.text');
+  const node=sel&&sel.anchorNode,el=node?(node.nodeType===1?node:node.parentElement):null,host=el&&el.closest('.text[data-w]');
   if(txt&&host){
     const pe=el.closest('[data-s]');
     selInfo={text:txt.replace(/[ \t]+\n/g,'\n').replace(/\n{2,}/g,'\n\n'),w:host.dataset.w,s:pe?+pe.dataset.s:-1};
@@ -1781,6 +1813,7 @@ const H={
   asideyes(){setAside();const t=today(),d=S.days[t];if(d&&!d.done){const n={...d};n.reading=null;S.days[t]=stamp(n);}save();closeSheet();ensureToday().then(render);},
   unpin(){S.rot.pin=null;stamp(S.rot);save();render();},
   work(a){workSheet(a.dataset.id);},
+  sample(a){sampleSheet(a.dataset.id);},
   wmode(a){const id=a.dataset.id,m=a.dataset.m;setW(id,{mode:m});if(m!=='pool'&&S.rot.pin===id){S.rot.pin=null;stamp(S.rot);}
     const t=today(),d=S.days[t];
     if(d&&!d.done){const n=clone(d);if(m!=='passage'&&n.passages)delete n.passages[id];if(m!=='pool'&&n.reading&&n.reading.w===id){if(S.rot.cur&&S.rot.cur.w===id)setAside();n.reading=null;}S.days[t]=stamp(n);}
