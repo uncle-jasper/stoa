@@ -142,6 +142,10 @@ textarea{resize:vertical;min-height:90px;line-height:1.5;font-family:var(--serif
 .ep>span:first-child{min-width:0;overflow-wrap:anywhere}
 .ep .m{color:var(--dim);font-size:12px;white-space:nowrap;text-align:right}
 .ep.on{color:var(--green)}
+.epw{display:flex;align-items:stretch;border-bottom:1px solid var(--faint)}
+.epw .ep{border-bottom:0;flex:1;min-width:0}
+.epw .dl{flex:none;min-width:52px;text-align:right;padding:10px 0 10px 10px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.epw .dl.ok{color:var(--green)}
 .show{font-size:12px;color:var(--dim);margin:14px 0 2px}
 #player{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:6}
 #player[hidden]{display:none}
@@ -400,7 +404,7 @@ function norm(o){
 }
 let S;try{S=norm(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){S=blank();}
 let L;try{L=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){L={};}
-L.up=L.up||{};L.size=L.size||19;L.font=L.font||'iowan';L.lh=L.lh||1.62;L.width=L.width||'medium';L.margin=L.margin||'normal';L.align=L.align||'left';L.pe=L.pe||{};L.pp=L.pp||{};
+L.up=L.up||{};L.size=L.size||19;L.font=L.font||'iowan';L.lh=L.lh||1.62;L.width=L.width||'medium';L.margin=L.margin||'normal';L.align=L.align||'left';L.pe=L.pe||{};L.pp=L.pp||{};L.dl=L.dl||{};L.dlno=L.dlno||{};
 const lsave=()=>localStorage.setItem(LKEY,JSON.stringify(L));
 let D;try{D=JSON.parse(localStorage.getItem(DKEY)||'{}');}catch(e){D={};}
 const dsave=()=>localStorage.setItem(DKEY,JSON.stringify(D));
@@ -444,13 +448,14 @@ function applyLook(){
 
 /* ---------- indexeddb (imported books) ---------- */
 let dbp=null;
-function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('stoa',1);r.onupgradeneeded=()=>r.result.createObjectStore('books',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));}
-async function tx(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('books',mode),r=fn(t.objectStore('books'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});}
+function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('stoa',2);r.onupgradeneeded=()=>{const d=r.result;for(const n of['books','eps'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'});};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));}
+async function tx(mode,fn,st='books'){const d=await db();return new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});}
 const idbGet=id=>tx('readonly',s=>s.get(id));
 const idbPut=b=>tx('readwrite',s=>s.put(b));
 const idbDel=id=>tx('readwrite',s=>s.delete(id));
 const idbKeys=()=>tx('readonly',s=>s.getAllKeys());
 const idbAll=()=>tx('readonly',s=>s.getAll());
+const epGet=id=>tx('readonly',s=>s.get(id),'eps'),epPut=e=>tx('readwrite',s=>s.put(e),'eps'),epDel=id=>tx('readwrite',s=>s.delete(id),'eps'),epKeys=()=>tx('readonly',s=>s.getAllKeys(),'eps');
 
 /* ---------- library ---------- */
 let BUILTIN=[],localBooks=new Set();
@@ -1832,16 +1837,70 @@ function listenHtml(){
   const ps=podList();if(!ps.length)return '';
   let h=`<section class="blk"><button class="lbl" data-act="listen">listen<span>${listenOpen?'\u2212':'+'}</span></button>`;
   if(listenOpen){
+    epPrep();
     for(const p of ps){
       const c=L.pe[p.id];
       h+=`<div class="show">${esc(p.name)}</div>`;
-      if(!c)h+='<p class="dim small">loading episodes\u2026</p>';
-      else if(!c.eps.length)h+='<p class="dim small">no episodes found.</p>';
-      else h+=c.eps.map(e=>{const pos=posOf(p.id,e.id);const st=pos&&pos.done?'played':pos&&pos.t>30?Math.round(pos.t/60)+'m in':'';
-        return `<button class="ep${curEp&&curEp.id===e.id?' on':''}" data-act="play" data-p="${esc(p.id)}" data-e="${esc(e.id)}"><span>${esc(e.t)}</span><span class="m">${e.date?dLabel(e.date):''}${e.ms?' \u00B7 '+dur(e.ms):''}${st?'<br>'+st:''}</span></button>`;}).join('');
+      if(!c&&!Object.values(L.dl).some(x=>x.pid===p.id))h+='<p class="dim small">loading episodes\u2026</p>';
+      const eps=epsOf(p.id);
+      if(c&&!eps.length)h+='<p class="dim small">no episodes found.</p>';
+      h+=eps.map(e=>{const pos=posOf(p.id,e.id);const st=pos&&pos.done?'played':pos&&pos.t>30?Math.round(pos.t/60)+'m in':'';
+        const sv=L.dl[e.id],dn=dlNow[e.id];
+        const dl=sv?`<button class="link dl ok" data-act="epdl" data-p="${esc(p.id)}" data-e="${esc(e.id)}" aria-label="saved on this device">saved</button>`
+          :dn?`<button class="link dl" data-act="epdl" data-p="${esc(p.id)}" data-e="${esc(e.id)}" aria-label="saving, tap to stop">${dn.pct!=null?dn.pct+'%':'\u2026'}</button>`
+          :L.dlno[p.id]?'':`<button class="link dl" data-act="epdl" data-p="${esc(p.id)}" data-e="${esc(e.id)}" aria-label="save for offline">save</button>`;
+        return `<div class="epw"><button class="ep${curEp&&curEp.id===e.id?' on':''}" data-act="play" data-p="${esc(p.id)}" data-e="${esc(e.id)}"><span>${esc(e.t)}</span><span class="m">${e.date?dLabel(e.date):''}${e.ms?' \u00B7 '+dur(e.ms):''}${st?'<br>'+st:''}</span></button>${dl}</div>`;}).join('');
     }
   }
   return h+'</section>';
+}
+/* saving episodes for offline: the audio is stored on this device (not synced), played from there,
+   and deleted once the episode is finished. it only works when the show's host lets other sites read
+   its files; stoa finds out on the first try and stops offering it for shows that don't. */
+const dlNow={},epURLs={};
+// a ready-to-play link for each saved episode, made ahead of time so a tap starts it at once
+// (iPhones only allow sound to start straight from a tap)
+function epPrep(){for(const id of Object.keys(L.dl))if(!epURLs[id]){epURLs[id]='';epGet(id).then(r=>{if(r&&r.blob)epURLs[id]=URL.createObjectURL(r.blob);else{delete epURLs[id];delete L.dl[id];lsave();softRender();}},()=>{delete epURLs[id];});}}
+function epTidy(){for(const id of Object.keys(epURLs))if(!L.dl[id]&&!(curEp&&curEp.id===id)){if(epURLs[id])URL.revokeObjectURL(epURLs[id]);delete epURLs[id];}}
+function epsOf(pid){
+  const c=L.pe[pid],eps=c?c.eps.slice():[];
+  for(const[id,x]of Object.entries(L.dl))if(x.pid===pid&&!eps.some(e=>e.id===id))eps.push({id,t:x.t,url:x.url,date:x.date,ms:x.ms});
+  return eps.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+}
+function epForget(id){if(!L.dl[id])return;delete L.dl[id];lsave();epDel(id).catch(()=>{});softRender();}
+const mb=n=>n>=1e6?Math.round(n/1e6)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+async function epSave(pid,e){
+  if(dlNow[e.id]||L.dl[e.id])return;
+  if(!navigator.onLine)return flash('you\u2019re offline: episodes can only be saved with a connection');
+  const ac=new AbortController();dlNow[e.id]={ac,pct:null};softRender();
+  let r=null;
+  try{r=await fetch(e.url,{signal:ac.signal});}
+  catch(err){
+    delete dlNow[e.id];
+    if(ac.signal.aborted)return softRender();
+    // a plain request still getting through means the network is fine: the host just doesn't share its files
+    let reach=false;const a2=new AbortController();
+    try{await fetch(e.url,{mode:'no-cors',signal:a2.signal});reach=true;a2.abort();}catch(x){}
+    if(reach){L.dlno[pid]=Date.now();lsave();flash('this show\u2019s host doesn\u2019t allow saving episodes, so it can only stream',0,1);}
+    else flash('couldn\u2019t reach the episode. try again in a bit',0,1);
+    return softRender();
+  }
+  try{
+    if(!r.ok)throw new Error('the host answered '+r.status);
+    const tot=+r.headers.get('content-length')||e.ms/1000*16000||0,parts=[];let got=0,last=0;
+    const rd=r.body.getReader();
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+      if(tot&&Date.now()-last>400){last=Date.now();const pc=dlNow[e.id].pct=Math.min(99,Math.floor(got/tot*100));const b=document.querySelector('.dl[data-e="'+e.id+'"]');if(b)b.textContent=pc+'%';}}
+    const type=(r.headers.get('content-type')||'').split(';')[0].trim();
+    const blob=new Blob(parts,{type:/^audio\//.test(type)?type:'audio/mpeg'});
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+    await epPut({id:e.id,pid,blob,at:Date.now()});
+    L.dl[e.id]={pid,t:e.t,url:e.url,date:e.date,ms:e.ms,size:blob.size,at:Date.now()};lsave();epPrep();
+    flash('saved for offline \u00B7 '+mb(blob.size),1);
+  }catch(err){
+    if(!ac.signal.aborted)flash(/quota/i.test(err.name+err.message)?'not enough space on this device to save it':'saving failed: '+(err.message||err),0,1);
+  }
+  delete dlNow[e.id];softRender();
 }
 const audio=$('#pl-a'),player=$('#player');let curEp=null,ppT=0,ppS=0,swapping=false;
 // where you are in an episode: kept on this device every few seconds, and in the synced state
@@ -1856,15 +1915,19 @@ const RATES=[1,1.25,1.5,1.75,2],rate=()=>RATES.includes(L.prate)?L.prate:1;
 function applyRate(){const r=rate();audio.defaultPlaybackRate=r;audio.playbackRate=r;$('#pl-r').textContent=String(r).replace(/^0/,'')+'\u00d7';}
 function skip(sec){if(!curEp||!isFinite(audio.duration))return;audio.currentTime=Math.max(0,Math.min(audio.duration-1,audio.currentTime+sec));}
 function playEp(pid,eid){
-  const p=S.pods[pid],c=L.pe[pid],e=c&&c.eps.find(x=>x.id===eid);if(!e)return;
+  const p=S.pods[pid],e=epsOf(pid).find(x=>x.id===eid);if(!e)return;
   if(curEp&&curEp.id===e.id){audio.paused?audio.play().catch(()=>{}):audio.pause();return;}
   if(curEp&&audio.currentTime>0){ppNow();posSync();}swapping=true;
   curEp={...e,pid,show:p?p.name:''};
   $('#pl-t').textContent=(p?p.name+' \u00B7 ':'')+e.t;
-  audio.src=e.url;player.hidden=false;document.body.classList.add('playing');
+  epTidy();
+  const go=src=>{if(!curEp||curEp.id!==e.id)return;audio.src=src;audio.play().catch(()=>{});};
+  if(L.dl[e.id]&&epURLs[e.id])go(epURLs[e.id]);
+  else if(L.dl[e.id])epGet(e.id).then(r=>{if(r&&r.blob){epURLs[e.id]=URL.createObjectURL(r.blob);go(epURLs[e.id]);}else go(e.url);},()=>go(e.url));
+  else go(e.url);
+  player.hidden=false;document.body.classList.add('playing');
   const pos=posOf(pid,e.id);applyRate();
   audio.addEventListener('loadedmetadata',()=>{if(pos&&pos.t&&!pos.done&&pos.t<audio.duration-5)audio.currentTime=pos.t;applyRate();swapping=false;},{once:true});
-  audio.play().catch(()=>{});
   if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:e.t,artist:curEp.show,artwork:p&&p.art?[{src:p.art,sizes:'600x600'}]:[]});
     // lock screen: skip back 15s / ahead 30s instead of previous / next
     const ms=navigator.mediaSession,on=(k,f)=>{try{ms.setActionHandler(k,f);}catch(err){}};
@@ -1873,12 +1936,12 @@ function playEp(pid,eid){
     on('seekto',d=>{if(d&&isFinite(d.seekTime))audio.currentTime=d.seekTime;});on('previoustrack',null);on('nexttrack',null);}catch(err){}
   render();
 }
-const ppNow=()=>{L.pp[curEp.id]={t:Math.floor(audio.currentTime),done:!!(audio.duration&&audio.currentTime>audio.duration-30),at:Date.now()};lsave();};
+const ppNow=()=>{const done=!!(audio.duration&&audio.currentTime>audio.duration-30);L.pp[curEp.id]={t:Math.floor(audio.currentTime),done,at:Date.now()};lsave();if(done)epForget(curEp.id);};
 audio.addEventListener('timeupdate',()=>{if(!curEp||swapping)return;const n=Date.now();if(n-ppT<5000)return;ppT=n;ppNow();if(n-ppS>300e3)posSync();});
 audio.addEventListener('pause',()=>{if(curEp&&!swapping&&audio.currentTime>0){ppNow();posSync();}});
 audio.addEventListener('play',()=>{if(audio.playbackRate!==rate())applyRate();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&curEp&&audio.currentTime>0){ppNow();posSync();}});
-audio.addEventListener('ended',()=>{if(curEp){L.pp[curEp.id]={t:0,done:true,at:Date.now()};lsave();posSync();softRender();}});
+audio.addEventListener('ended',()=>{if(curEp){L.pp[curEp.id]={t:0,done:true,at:Date.now()};epForget(curEp.id);lsave();posSync();softRender();}});
 function podsSheet(results,q){
   const ps=podList();
   openSheet(`<h2>podcasts</h2>
@@ -1887,7 +1950,7 @@ ${ps.length?ps.map(p=>`<div class="chk"><span style="flex:1">${esc(p.name)}<br><
 <div class="btns" style="margin-top:10px"><button data-act="podfind">search</button></div>
 <div class="err"></div>
 ${results?(results.length?results.map(r=>`<button class="chk" data-act="podadd" data-id="${r.collectionId}"><span>+</span><span>${esc(r.collectionName)}<br><span class="dim small">${esc(r.artistName||'')}</span></span></button>`).join(''):'<p class="dim small">nothing found.</p>'):''}
-<p class="dim small" style="margin-top:16px">shows come from apple\u2019s podcast directory. the latest ${EP_N} episodes of each appear under <i>listen</i> on the today page, and stream from the show\u2019s own host.</p>
+<p class="dim small" style="margin-top:16px">shows come from apple\u2019s podcast directory. the latest ${EP_N} episodes of each appear under <i>listen</i> on the today page, and stream from the show\u2019s own host. tap <i>save</i> beside an episode to keep it on this device for offline listening; it\u2019s deleted once you finish it. (some hosts don\u2019t allow saving: stoa tells you on the first try.)</p>
 <div class="btns"><button data-act="close">close</button></div>`);
 }
 let podResults=null;
@@ -2083,7 +2146,12 @@ const H={
   play(a){playEp(a.dataset.p,a.dataset.e);},
   plskip(a){skip(+a.dataset.s);},
   plrate(){const i=RATES.indexOf(rate());L.prate=RATES[(i+1)%RATES.length];lsave();applyRate();},
-  plclose(){if(curEp&&audio.currentTime>0){ppNow();posSync();}audio.pause();audio.removeAttribute('src');audio.load();curEp=null;player.hidden=true;document.body.classList.remove('playing');render();},
+  epdl(a){const pid=a.dataset.p,id=a.dataset.e,e=epsOf(pid).find(x=>x.id===id);if(!e)return;
+    if(dlNow[id]){dlNow[id].ac.abort();return;}
+    if(L.dl[id]){const x=L.dl[id];openSheet(`<h2>saved episode</h2><p>${esc(x.t)}</p><p class="dim small">${mb(x.size||0)} on this device. it\u2019s deleted on its own once you finish the episode.</p><div class="btns"><button class="danger" data-act="epdel" data-e="${esc(id)}">delete it now</button><button data-act="close">keep</button></div>`);return;}
+    epSave(pid,e);},
+  epdel(a){epForget(a.dataset.e);closeSheet();},
+  plclose(){if(curEp&&audio.currentTime>0){ppNow();posSync();}audio.pause();audio.removeAttribute('src');audio.load();curEp=null;epTidy();player.hidden=true;document.body.classList.remove('playing');render();},
   exportjson(){exportJson();},
   restore(){$('#restorefile').click();},
   connect(){connectSheet();},

@@ -84,6 +84,8 @@ more → **podcasts** → search a show by name and add it. the latest 3 episode
 
 under the player: **− 15s**, a speed button (tap to step through 1×, 1.25×, 1.5×, 1.75×, 2×; remembered on each device) and **+ 30s**. the lock screen shows the same skip buttons. your place in each episode syncs through Dropbox when you pause, finish, close the player or leave the app, so you can stop on the phone and carry on on the iPad.
 
+**saving for offline:** tap **save** beside an episode and it downloads to that device (shown as a percentage; tap again to stop). a saved episode plays from the device, offline included, and stays listed even after newer episodes push it out of the latest 3. it's deleted on its own once you finish it, or tap **saved** to delete it sooner. saved audio stays on that device only; it isn't synced. this only works when the show's host lets other sites read its files: stoa finds out on the first try, and for a show whose host doesn't, it says so and stops offering **save** (streaming still works).
+
 ## sync with Dropbox (optional)
 
 1. in the Dropbox App Console, reuse tick's app or create one. under Permissions enable `files.content.read` and `files.content.write`.
