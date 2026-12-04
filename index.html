@@ -807,13 +807,29 @@ function nextPractice(t,ignoreHold,avoid){
 let ensuring=null,booted=false,synced=true;
 // today is already on this device: show it at once, but leave it untouched until the first sync is in
 function ensureToday(){if(!booted||(!synced&&S.days[today()]))return Promise.resolve();if(!ensuring)ensuring=_ensure().finally(()=>{ensuring=null;});return ensuring;}
+// a new day is only set up from fresh state: a device that's been asleep (or a browser tab left open
+// overnight) gets your other devices' progress first, so it doesn't hand you a part you've already read
+async function freshen(){
+  if(!D.refresh||!navigator.onLine||Date.now()-lastPull<60e3)return;
+  const t0=Date.now();sync();
+  while(Date.now()-t0<8000&&lastPull<t0)await new Promise(r=>setTimeout(r,150));
+}
+// today's reading is a part already finished on an earlier day (set up from out-of-date state)
+const repeatRead=(d,t)=>!!(d&&!d.done&&d.reading&&Object.entries(S.days).some(([k,x])=>k<t&&x&&x.done&&x.reading&&x.reading.w===d.reading.w&&JSON.stringify(x.reading.r)===JSON.stringify(d.reading.r)));
 async function _ensure(){
+  if(!S.days[today()]||repeatRead(S.days[today()],today()))await freshen();
   const t=today(),old=S.days[t],d=old?clone(old):{};let ch=false;
+  if(repeatRead(d,t)){d.reading=null;ch=true;}
   if(!d.done&&!d.reading&&BUILTIN.length+localBooks.size>0){
-    const c0=S.rot.cur;
-    if(!c0||!wmeta(c0.w)||!wmeta(c0.w).local||W(c0.w).mode!=='pool'||c0.i>=c0.chunks.length){if(c0)setAside();await pickNext();}
-    const c=S.rot.cur;
-    d.reading=c?{w:c.w,r:c.chunks[c.i],n:c.i+1,of:c.chunks.length,label:c.label,...(c.th?{th:1}:{})}:null;ch=true;
+    for(let g=0;g<60;g++){
+      const c0=S.rot.cur;
+      if(!c0||!wmeta(c0.w)||!wmeta(c0.w).local||W(c0.w).mode!=='pool'||c0.i>=c0.chunks.length){if(c0)setAside();await pickNext();}
+      const c=S.rot.cur;
+      d.reading=c?{w:c.w,r:c.chunks[c.i],n:c.i+1,of:c.chunks.length,label:c.label,...(c.th?{th:1}:{})}:null;ch=true;
+      // the rotation itself is behind (that part was finished on an earlier day): move it on
+      if(!c||!repeatRead(d,t))break;
+      advance(c);
+    }
   }
   if(!d.done){
     d.passages=d.passages||{};
@@ -825,6 +841,16 @@ async function _ensure(){
   if(!d.practice){const id=nextPractice(t);if(id){d.practice=id;ch=true;}}
   if(ch||!old){S.days[t]=stamp(d);save();}
 }
+// the current part is finished: move to the next one, or past the end of the unit
+function advance(c){
+  c.i++;
+  if(c.i>=c.chunks.length){
+    const last=c.chunks[c.chunks.length-1],m=wmeta(c.w),n=m?m.sections:0;
+    if(c.th){const st=W(c.w),add=[];for(let q=c.chunks[0][0];q<=(last[3]>0?last[2]:last[2]-1);q++)add.push(q);setW(c.w,{tseen:[...new Set([...(st.tseen||[]),...add])]});}
+    else setW(c.w,{pos:[last[2],last[3]],done:n>0&&last[2]>=n});S.rot.cur=null;
+  }
+  stamp(S.rot);
+}
 function markDone(){
   const t=today(),d=clone(S.days[t]||{});if(d.done)return;
   const snapW={};
@@ -832,15 +858,7 @@ function markDone(){
   const keys=[...(r?[r.w]:[]),...Object.keys(d.passages||{})];
   for(const k of keys)snapW[k]=S.works[k]?clone(S.works[k]):null;
   const undo={rot:clone(S.rot),works:snapW};
-  if(r&&c&&c.w===r.w&&JSON.stringify(c.chunks[c.i])===JSON.stringify(r.r)){
-    c.i++;
-    if(c.i>=c.chunks.length){
-      const last=c.chunks[c.chunks.length-1],m=wmeta(c.w),n=m?m.sections:0;
-      if(c.th){const st=W(c.w),add=[];for(let q=c.chunks[0][0];q<=(last[3]>0?last[2]:last[2]-1);q++)add.push(q);setW(c.w,{tseen:[...new Set([...(st.tseen||[]),...add])]});}
-      else setW(c.w,{pos:[last[2],last[3]],done:n>0&&last[2]>=n});S.rot.cur=null;
-    }
-    stamp(S.rot);
-  }
+  if(r&&c&&c.w===r.w&&JSON.stringify(c.chunks[c.i])===JSON.stringify(r.r))advance(c);
   for(const[id,pr]of Object.entries(d.passages||{}))if(W(id).mode==='passage'&&!W(id).byDate)setW(id,{ppos:[pr[2],pr[3]]});
   d.done=true;d.undo=undo;d.undoAt=S.rot.updatedAt;
   S.days[t]=stamp(d);save();
@@ -919,7 +937,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)ansFlush();
 function vToday(){
   const t=today(),d=S.days[t];
   const missingP=d&&!d.done&&allWorks().some(w=>w.local&&W(w.id).mode==='passage'&&!(d.passages||{})[w.id]);
-  if(booted&&(!d||missingP||(!d.practice&&cardList().some(c=>!c.off))||(!d.done&&!d.reading&&BUILTIN.length))){
+  if(booted&&(!d||missingP||repeatRead(d,t)||(!d.practice&&cardList().some(c=>!c.off))||(!d.done&&!d.reading&&BUILTIN.length))){
     ensureToday().then(()=>softRender());
   }
   if(!d)return '<p class="dim">\u2026</p>';
@@ -2242,7 +2260,7 @@ async function syncBooks(){
   }
   return changed;
 }
-let syncing=false,again=false;
+let syncing=false,again=false,lastPull=0;
 async function sync(manual){
   if(!D.refresh)return;
   if(syncing){again=true;return;}
@@ -2260,6 +2278,7 @@ async function sync(manual){
       if(await dbxUp(path,S,mode))break;
     }
     if(D.joined===0){D.joined=1;dsave();}
+    lastPull=Date.now();
     if(!synced){synced=true;softRender();}
     if(await syncBooks())changed=true;
     setSS('synced '+hm(Date.now()));
