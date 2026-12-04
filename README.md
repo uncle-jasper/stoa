@@ -24,6 +24,7 @@ nothing private lives in the repo. the built-in texts are public domain, your ow
 
 - **iPhone / iPad:** open the URL in Safari → Share → Add to Home Screen. open stoa from the new icon.
 - once opened online, the app and the whole built-in library work offline.
+- opening is quick: the built-in texts come from the device's copy (refreshed quietly for next time), and if today is already set up on this device it shows at once while dropbox syncs behind it. only the evening answer boxes wait for that sync, so nothing typed on another device gets overwritten. a device with nothing for today yet waits for the sync first, so it doesn't pick its own reading.
 
 ## a day in stoa (10–20 minutes)
 

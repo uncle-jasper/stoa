@@ -799,8 +799,9 @@ function nextPractice(t,ignoreHold,avoid){
 }
 
 /* ---------- today ---------- */
-let ensuring=null,booted=false;
-function ensureToday(){if(!booted)return Promise.resolve();if(!ensuring)ensuring=_ensure().finally(()=>{ensuring=null;});return ensuring;}
+let ensuring=null,booted=false,synced=true;
+// today is already on this device: show it at once, but leave it untouched until the first sync is in
+function ensureToday(){if(!booted||(!synced&&S.days[today()]))return Promise.resolve();if(!ensuring)ensuring=_ensure().finally(()=>{ensuring=null;});return ensuring;}
 async function _ensure(){
   const t=today(),old=S.days[t],d=old?clone(old):{};let ch=false;
   if(!d.done&&!d.reading&&BUILTIN.length+localBooks.size>0){
@@ -982,7 +983,7 @@ ${c.notice?`<div class="ph">notice</div><p class="pt">${esc(c.notice)}</p>`:''}
   const open=eveOpen===null?eveDue():eveOpen;
   h+=`<section class="blk" style="margin-top:22px"><button class="lbl" data-act="eve">evening review<span>${d.eve?'<span class="ok">done</span> ':''}${open?'\u2212':'+'}</span></button>`;
   if(open){
-    const wr=eveWrite(),A=d.ans||{},box=k=>wr?`<textarea class="evea" rows="2" data-d="${t}" data-k="${k}" aria-label="your answer">${esc(A[k]||'')}</textarea>`:'';
+    const wr=eveWrite(),A=d.ans||{},box=k=>wr?`<textarea class="evea" rows="2" data-d="${t}" data-k="${k}" aria-label="your answer"${synced?'':' disabled placeholder="syncing\u2026"'}>${esc(A[k]||'')}</textarea>`:'';
     h+=`<ol class="prompts">${EVE.map((q,i)=>`<li>${q}${box(String(i))}</li>`).join('')}</ol>
 ${c&&c.review?`<div class="ph">with today\u2019s practice</div><p class="pt">${esc(c.review)}</p>${box('p')}`:''}
 <p class="dim small">${wr?'saved as you type.':'answer these in your journal.'} after Seneca, On Anger 3.36.</p>
@@ -2191,11 +2192,13 @@ async function sync(manual){
       if(await dbxUp(path,S,mode))break;
     }
     if(D.joined===0){D.joined=1;dsave();}
+    if(!synced){synced=true;softRender();}
     if(await syncBooks())changed=true;
     setSS('synced '+hm(Date.now()));
     await obsWrite();
   }catch(e){setSS(navigator.onLine?'sync error':'offline',navigator.onLine?String(e.message||e):'');}
   syncing=false;
+  if(!synced){synced=true;softRender();}
   if(changed)softRender();
   if(again)setTimeout(sync,300);
 }
@@ -2223,7 +2226,13 @@ if(D.refresh&&D.joined===undefined){D.joined=1;dsave();}   // connected before t
   await oauthReturn();
   try{localBooks=new Set(await idbKeys());}catch(e){}
   try{const r=await fetch('texts/index.json');if(r.ok)BUILTIN=await r.json();}catch(e){}
-  if(D.refresh&&navigator.onLine)await Promise.race([sync(),new Promise(r=>setTimeout(r,3500))]);
+  if(D.refresh&&navigator.onLine){
+    // a device that already has today shows it straight away and lets the sync catch up behind it;
+    // one with nothing for today (or joining for the first time) waits, so it doesn't pick its own
+    synced=false;const first=sync();
+    if(!S.days[today()]||D.joined===0)await Promise.race([first,new Promise(r=>setTimeout(r,3500))]);
+    setTimeout(()=>{if(!synced){synced=true;softRender();}},10000);
+  }
   booted=true;
   await fixDated().catch(()=>{});
   await ensureToday().catch(()=>{});

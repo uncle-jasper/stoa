@@ -11,10 +11,20 @@ self.addEventListener('activate', e => {
       .then(() => self.clients.claim())
   );
 });
-// network first (updates land immediately), cache as offline fallback; same-origin GETs only
+// everything else: network first (updates land immediately), cache as offline fallback; same-origin GETs only
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
+  // the texts hardly ever change: answer from the cache at once and refresh it quietly for next time
+  if (u.pathname.includes('/texts/')) {
+    e.respondWith(caches.open(C).then(async c => {
+      const hit = await c.match(e.request, { ignoreSearch: true });
+      const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net;
+    }));
+    return;
+  }
   e.respondWith(
     fetch(e.request)
       .then(r => { if (r.ok) { const copy = r.clone(); caches.open(C).then(c => c.put(e.request, copy)); } return r; })
