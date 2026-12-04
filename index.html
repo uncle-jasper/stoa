@@ -80,6 +80,9 @@ p{margin:0 0 12px}
 .undo{display:block;text-align:center;margin:6px auto 0}
 .prompts{font-family:var(--serif);font-size:calc(var(--rs) * .95);line-height:1.5;color:var(--txt);padding-left:1.3em;margin:0 0 16px}
 .prompts li{margin-bottom:8px}
+textarea.evea{display:block;width:100%;min-height:0;margin:8px 0 18px;padding:8px 10px;font-size:calc(var(--rs) * .9);line-height:1.5;color:var(--txt);border-color:var(--faint);resize:none;overflow:hidden}
+textarea.evea:focus{border-color:var(--line)}
+.ans{white-space:pre-wrap;margin:2px 0 12px}
 .foot{margin-top:22px;font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
 .pas{margin-bottom:6px}
 .collapsed{font-family:var(--serif);font-style:italic;color:var(--dim);font-size:calc(var(--rs) * .9)}
@@ -875,11 +878,37 @@ function render(){
   applyLook();
   const f={today:vToday,library:vLibrary,kept:vKept,days:vDays,more:vMore}[view]||vToday;
   app.innerHTML=top()+f();
+  for(const el of app.querySelectorAll('textarea.evea'))fitBox(el);
   paintSync();
   if(BK)bookSync();
 }
 let selActive=false;
-function softRender(){if(sheet.hidden&&!selActive)render();}
+function softRender(){if(sheet.hidden&&!selActive&&!(document.activeElement&&document.activeElement.matches('#app textarea')))render();}
+/* ---------- evening review answers ---------- */
+const eveWrite=()=>S.meta.eveWrite!==false;
+// the questions a day's answers belong to (the practice question as it read that day)
+function eveQA(ds){
+  const d=S.days[ds]||{},A=d.ans||{},c=d.practice&&cardBy(d.practice),out=[];
+  EVE.forEach((q,i)=>{const a=(A[String(i)]||'').trim();if(a)out.push([q,a]);});
+  const pa=(A.p||'').trim();if(pa)out.push([A.pq||(c&&c.review)||'with the day\u2019s practice',pa]);
+  return out;
+}
+const fitBox=el=>{el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px';};
+let ansT=null,ansPend=null;
+function ansFlush(){
+  clearTimeout(ansT);ansT=null;const x=ansPend;ansPend=null;if(!x)return;
+  const d=S.days[x.ds];if(!d)return;const A={...(d.ans||{}),[x.k]:x.v};
+  if(x.k==='p'){const c=d.practice&&cardBy(d.practice);if(c&&c.review)A.pq=c.review;}
+  if((d.ans||{})[x.k]===x.v)return;
+  S.days[x.ds]=stamp({...d,ans:A});save();
+}
+document.addEventListener('input',e=>{
+  const el=e.target;if(!el.matches||!el.matches('textarea.evea'))return;fitBox(el);
+  if(ansPend&&(ansPend.ds!==el.dataset.d||ansPend.k!==el.dataset.k))ansFlush();
+  ansPend={ds:el.dataset.d,k:el.dataset.k,v:el.value};clearTimeout(ansT);ansT=setTimeout(ansFlush,700);
+});
+document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('textarea.evea'))ansFlush();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)ansFlush();});
 
 function vToday(){
   const t=today(),d=S.days[t];
@@ -953,9 +982,10 @@ ${c.notice?`<div class="ph">notice</div><p class="pt">${esc(c.notice)}</p>`:''}
   const open=eveOpen===null?eveDue():eveOpen;
   h+=`<section class="blk" style="margin-top:22px"><button class="lbl" data-act="eve">evening review<span>${d.eve?'<span class="ok">done</span> ':''}${open?'\u2212':'+'}</span></button>`;
   if(open){
-    h+=`<ol class="prompts">${EVE.map(q=>`<li>${q}</li>`).join('')}</ol>
-${c&&c.review?`<div class="ph">with today\u2019s practice</div><p class="pt">${esc(c.review)}</p>`:''}
-<p class="dim small">answer these in your journal. after Seneca, On Anger 3.36.</p>
+    const wr=eveWrite(),A=d.ans||{},box=k=>wr?`<textarea class="evea" rows="2" data-d="${t}" data-k="${k}" aria-label="your answer">${esc(A[k]||'')}</textarea>`:'';
+    h+=`<ol class="prompts">${EVE.map((q,i)=>`<li>${q}${box(String(i))}</li>`).join('')}</ol>
+${c&&c.review?`<div class="ph">with today\u2019s practice</div><p class="pt">${esc(c.review)}</p>${box('p')}`:''}
+<p class="dim small">${wr?'saved as you type.':'answer these in your journal.'} after Seneca, On Anger 3.36.</p>
 <button class="donebtn sm${d.eve?' on':''}" data-act="evedone">${d.eve?'[\u2713] evening review done':'[ ] evening review done'}</button>`;
   }
   h+='</section>';
@@ -1026,7 +1056,7 @@ function vMore(){
   return `<div class="sec" style="padding-top:0"><div>longest daily reading</div><p class="dim small" style="margin:4px 0 10px">short pieces (an entry, a chapter, a letter) are read whole. longer works are split into days of about this length. applies from the next new reading.</p><div class="opts">${lens}</div></div>
 <div class="sec"><div>reader</div><p class="dim small" style="margin:4px 0 10px">${esc((FONTS[L.font]||FONTS.iowan)[0])} \u00B7 ${L.size}px \u00B7 ${(LHS.find(x=>x[0]===L.lh)||LHS[1])[1]} spacing \u00B7 ${L.width} width \u00B7 ${L.margin} margins \u00B7 ${L.align==="justify"?"justified":"left aligned"}. this device only.</p><button data-act="reader">reading settings</button></div>
 <div class="sec"><div>appearance</div><div class="opts" style="margin-top:10px"><button class="opt${L.theme!=='light'?' on':''}" data-act="settheme" data-t="dark">dark</button><button class="opt${L.theme==='light'?' on':''}" data-act="settheme" data-t="light">light</button></div></div>
-<div class="sec"><div>evening review opens at</div><input type="time" id="evetime" value="${esc(S.meta.eve||'19:00')}" style="margin-top:10px;max-width:160px"></div>
+<div class="sec"><div>evening review</div><label for="evetime" style="margin-top:10px">opens at</label><input type="time" id="evetime" value="${esc(S.meta.eve||'19:00')}" style="max-width:160px"><div class="opts" style="margin-top:14px"><button class="opt${eveWrite()?' on':''}" data-act="evewrite" data-v="1">write answers here</button><button class="opt${eveWrite()?'':' on'}" data-act="evewrite" data-v="0">in my journal</button></div><p class="dim small" style="margin:8px 0 0">written answers sync with your other devices and go into your notes folder and <i>copy for obsidian</i>.</p></div>
 <div class="sec"><div>practices</div><p class="dim small" style="margin:4px 0 10px">${on} of ${all} in the daily rotation.</p><button data-act="practices">edit practices</button><div class="opts" style="margin-top:14px"><button class="opt${themeOn()?' on':''}" data-act="themes" data-v="1">monthly themes</button><button class="opt${themeOn()?'':' on'}" data-act="themes" data-v="0">no themes</button></div><p class="dim small" style="margin:8px 0 0">a theme for each month, loosely after The Daily Stoic: practices and readings that fit it come up more often.</p><button class="link" data-act="themeyear">see the year</button></div>
 <div class="sec"><div>podcasts</div><p class="dim small" style="margin:4px 0 10px">${podList().length?podList().map(p=>esc(p.name)).join(' \u00B7 '):'none yet. add a show and its latest episodes appear on the today page.'}</p><button data-act="pods">edit podcasts</button></div>
 <div class="sec"><div>sync</div><div style="margin-top:8px">${dbx}</div></div>
@@ -1152,6 +1182,7 @@ function daySheet(ds){
 <p>${rd&&m?`read: <i>${esc(m.title)}</i>${rd.label?', '+esc(rd.label):''}${rd.of>1?' (day '+rd.n+' of '+rd.of+')':''}`:'<span class="dim">no reading recorded</span>'}</p>
 <p>${c?'practice: '+esc(c.name):'<span class="dim">no practice recorded</span>'}</p>
 <p>${d.done?'<span class="ok">done</span>':'<span class="dim">not done</span>'}${d.eve?' \u00B7 evening review done':''}</p>
+${eveQA(ds).length?'<div class="sh2">evening review</div>'+eveQA(ds).map(([q,a])=>`<p class="dim small" style="margin:10px 0 0">${esc(q)}</p><p class="ans">${esc(a)}</p>`).join(''):''}
 ${ks.length?'<div class="sh2">kept</div>'+ks.map(k=>`<div class="kept"><p class="q">${esc(k.text)}</p><div class="r">${esc(k.au)}, <i>${esc(k.wt)}</i></div></div>`).join(''):''}
 <div class="btns">${ds!==t?`<button data-act="pastdone" data-d="${ds}">${d.done?'unmark done':'mark done'}</button>`:''}<button data-act="obsidian" data-d="${ds}">copy for obsidian</button><button data-act="close">close</button></div>
 ${ds!==t?'<p class="dim small" style="margin-top:14px">marking a past day only fixes the record. it doesn\u2019t move your reading along.</p>':''}`);
@@ -1393,7 +1424,7 @@ async function obsWrite(all){
     L.obsH=L.obsH||{};const files=[],since=addDays(today(),-OBS_DAYS),hasKeep=new Set(keptList().map(k=>k.date));
     for(const ds of Object.keys(S.days).sort()){
       const d=S.days[ds];if(!d||(!all&&ds<since))continue;
-      if(c.days&&(d.done||d.eve||hasKeep.has(ds)))files.push([dir+'/'+obsDayName(ds)+'.md',obsDayMd(ds)]);
+      if(c.days&&(d.done||d.eve||eveQA(ds).length||hasKeep.has(ds)))files.push([dir+'/'+obsDayName(ds)+'.md',obsDayMd(ds)]);
     }
     if(c.kept)files.push([dir+'/'+obsSafe(c.kname)+'.md',obsKeptMd()]);
     let n=0;
@@ -1415,6 +1446,8 @@ function obsidianMd(ds){
   for(const[id,r]of Object.entries(d.passages||{})){const pm=wmeta(id),w=cache.get(id);if(pm)L2.push('- passage: *'+pm.title+'*'+(w?', '+labelFor(w,r):'')+' \u2014 '+pm.author);}
   if(c)L2.push('- practice: '+c.name+(c.src?' ('+c.src+')':''));
   L2.push('- '+(d.done?'done \u2713':'not done')+(d.eve?' \u00B7 evening review \u2713':''));
+  const qa=eveQA(ds);
+  if(qa.length){L2.push('','## evening review');for(const[q,a]of qa)L2.push('','### '+q.replace(/\s+/g,' '),'',a);L2.push('');}
   const ks=keptList().filter(k=>k.date===ds).reverse();
   if(ks.length)L2.push('',...ks.map(k=>keptMd(k)+'\n'));
   return L2.join('\n').trim()+'\n';
@@ -2023,6 +2056,7 @@ const H={
   bookclose(){bookClose();},
   rdefault(){Object.assign(L,{size:19,font:'iowan',lh:1.62,width:'medium',margin:'normal',align:'left',page:'pages'});lsave();applyLook();readerSheet();},
   practices(){practicesSheet();},
+  evewrite(a){S.meta.eveWrite=a.dataset.v==='1';stamp(S.meta);save();render();},
   themes(a){S.meta.themes=a.dataset.v==='1';stamp(S.meta);save();render();},
   theme1(){const th=themeFor(today());if(!th)return;openSheet(`<h2>${MON_L[parseD(today()).getMonth()]}: ${esc(th.name)}</h2><p class="pt">${esc(th.blurb)}</p><p class="dim small">part of the discipline of ${th.part}. practices this month: ${th.cards.map(id=>cardBy(id)).filter(Boolean).map(c=>esc(c.name)).join(', ')}.</p><p class="dim small">works that fit, and come up more often: ${allWorks().filter(w=>fitsTheme(w.id,th)).map(w=>'<i>'+esc(w.title)+'</i>').join(', ')||'scoring the library\u2026'}. <i>read another</i> also leans toward it.</p><div class="btns"><button data-act="themeyear">the whole year</button><button data-act="close">close</button></div>`);},
   themeyear(){const parts={perception:'the discipline of perception',action:'the discipline of action',will:'the discipline of will'};let last='';

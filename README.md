@@ -30,7 +30,7 @@ nothing private lives in the repo. the built-in texts are public domain, your ow
 1. **read.** today's piece. some days it's a few entries of the Meditations or a chapter of the Enchiridion (a minute or two), some days a letter, some days the next part of a longer work (*day 3 of 10 · On the Shortness of Life*). the top of the page shows the session's estimated length.
 2. **practice.** one exercise card: what it is, how to do it today in a few minutes, one thing to notice. *swap* gives a different one; *hold for the week* keeps it until Sunday.
 3. **done for today.** marks the day and moves your reading along. skipped days don't move anything; tomorrow you pick up where you left off. *undo* is there if you tap it by mistake.
-4. **evening review** (opens at 19:00, or tap it): three questions after Seneca, plus one tied to the morning's practice. answer them in your journal, then tick it.
+4. **evening review** (opens at 19:00, or tap it): three questions after Seneca, plus one tied to the morning's practice. write your answers in the boxes under each question (saved as you type, synced, and added to the day in *days*, your notes folder and *copy for obsidian*), then tick it. prefer pen and paper? more → evening review → *in my journal* hides the boxes.
 5. **listen** (optional): the latest episodes of podcasts you've added.
 
 **copy for obsidian** puts a markdown summary of the day (reading, practice, kept passages) on the clipboard for your daily note.
