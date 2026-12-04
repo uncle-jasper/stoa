@@ -937,8 +937,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)ansFlush();
 function vToday(){
   const t=today(),d=S.days[t];
   const missingP=d&&!d.done&&allWorks().some(w=>w.local&&W(w.id).mode==='passage'&&!(d.passages||{})[w.id]);
-  if(booted&&(!d||missingP||repeatRead(d,t)||(!d.practice&&cardList().some(c=>!c.off))||(!d.done&&!d.reading&&BUILTIN.length))){
-    ensureToday().then(()=>softRender());
+  // only while today can actually be set up (not mid-sync), and redraw only if it changed: never a loop
+  if(booted&&(synced||!d)&&!ensuring&&(!d||missingP||repeatRead(d,t)||(!d.practice&&cardList().some(c=>!c.off))||(!d.done&&!d.reading&&BUILTIN.length))){
+    const was=JSON.stringify(d||null);
+    ensureToday().then(()=>{if(JSON.stringify(S.days[t]||null)!==was)softRender();});
   }
   if(!d)return '<p class="dim">\u2026</p>';
   let h='',est=c0=>c0;
