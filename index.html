@@ -1375,7 +1375,7 @@ function obsSheet(){
 <p class="dim small">if you sync obsidian with the remotely save plugin, the vault is usually at <i>/Apps/remotely-save/vault name</i>. your stoa dropbox app needs “full dropbox” access to reach a folder outside its own.</p>
 <label for="o-dir">folder</label><input id="o-dir" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="/Obsidian/My Vault/stoa" value="${esc(c.dir)}">
 <label>write</label>
-<div id="o-what">${ck('days',c.days,'a note for each day: reading, practice, done, and that day’s kept passages')}${ck('kept',c.kept,'one note with all kept passages, newest first')}</div>
+<div id="o-what">${ck('days',c.days,'a note for each day: reading, practice, done, evening review answers and that day’s kept passages')}${ck('kept',c.kept,'one note with all kept passages, newest first')}</div>
 <label for="o-name">day note name <span class="dim">(YYYY, MM, DD become the date)</span></label><input id="o-name" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.name)}">
 <label for="o-kname">kept note name</label><input id="o-kname" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.kname)}">
 <p class="dim small" style="margin-top:12px">stoa rewrites these notes when something changes, so put your own thoughts in other notes and link to them. if your daily notes are named by date alone, keep a prefix like “stoa” here so the names don’t clash.</p>
