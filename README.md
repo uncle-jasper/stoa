@@ -64,6 +64,10 @@ needs iOS 16.4 or later. DRM-free EPUBs only.
 
 **try a sample.** on an imported book's page, *try a sample reading* shows a random example of what a day's reading from it will look like: an entry for a random date in a calendar book, a passage for a daily-passage book, or one day of a random piece for a book in rotation. tap *another sample* as often as you like. it's only a check that the book was split sensibly. samples don't touch your progress or today's reading.
 
+## reading on
+
+once today is marked done, a long work split over several days offers **read on: day N of M →** (on the today page, and at the end of today's part in the reader). finish that part (**day N read**) and you can keep going, one part at a time; tomorrow picks up after the last part you finished. open one and stop partway and tomorrow gives you that part, with *continue where you stopped*. it isn't offered past a work's last part: a new work starts the next day. the days view and your notes show it as *days 3–5 of 13*. undoing *done* undoes the parts read on too.
+
 ## your place in a reading
 
 stoa remembers the paragraph you stopped at in the day's reading, in page or scroll mode, and syncs it through Dropbox, so the phone and the iPad open at the same spot even though their pages differ. *begin reading* becomes *continue where you stopped*. a part you didn't finish comes back the next day (stoa only moves on when you tap *done for today*) and opens where you left off.
