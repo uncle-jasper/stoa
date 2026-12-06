@@ -45,9 +45,11 @@ body.booking{overflow:hidden}
 #book .bh .link{padding:10px 0}
 #book .bt{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #book .pgv{flex:1;position:relative;overflow:hidden;font-size:var(--rs);width:min(var(--mw,34em),calc(100% - 2 * var(--side,20px)));margin:14px auto 0}
-#book .pgc{position:absolute;top:0;left:0;width:100%;height:100%;column-fill:auto}
-#book .pgc .text{max-width:none}
-#book .pgc .wt{margin-top:.6em}
+#book .pgc{position:absolute;top:0;left:0;height:100%;display:flex}
+#book .pg{flex:none;height:100%;overflow:hidden}
+#book .pg .text{max-width:none}
+#book .pg .wt{margin-top:.6em}
+#book .text .brk{margin-bottom:0;text-align-last:var(--align,left)}
 #book .endpg{text-align:center;padding:1.6em 0 0;font-size:12px;color:var(--dim)}
 #book .endpg .link{display:inline-block;margin-top:10px;color:var(--fg)}
 #book .bf{display:flex;justify-content:center;font-size:12px;color:var(--dim);padding-top:10px;font-variant-numeric:tabular-nums}
@@ -1332,11 +1334,12 @@ function bookOpen(prev,on){
     :prev?`\u00B7 end of day ${dn} \u00B7<br><button class="link" data-act="book">on to today\u2019s reading \u2192</button>`
     :`\u00B7 end of today\u2019s reading \u00B7<br>${d.done&&nextOn(d)?`<button class="link" data-act="readon">read on: day ${nextOn(d).n} of ${nextOn(d).of} \u2192</button><br>`:''}<button class="link" data-act="bookclose">back to today \u2192</button>`;
   book.innerHTML=`<div class="bh"><button class="link" data-act="bookclose">\u2190 today</button><span class="bt">${esc(m.title)}${dn?' \u00B7 day '+dn:''}</span><button class="link" data-act="reader" aria-label="reading settings">Aa</button></div>
-<div class="pgv"><div class="pgc"><h1 class="wt">${esc(m.title)}</h1>${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}${dn?' \u00B7 day '+dn+' of '+rd.of:''}</div>${textHtml(w,rd.w,r)}<div class="endpg">${end}</div></div></div>
-<div class="bf"><span class="pgn"></span></div>`;
+<div class="pgv"><div class="pgc"></div></div>
+<div class="bf"><span class="pgn">\u00a0</span></div>`;
+  const src=`<h1 class="wt">${esc(m.title)}</h1>${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}${dn?' \u00B7 day '+dn+' of '+rd.of:''}</div>${textHtml(w,rd.w,r)}<div class="endpg">${end}</div>`;
   book.hidden=false;document.body.classList.add('booking');
   const pl=placeGet(key);
-  BK={key,day:t,w:rd.w,prev:!!prev,on:!!on,i:0,n:0,W:0,G:0,want:pl&&started(key,r)?pl:null};
+  BK={key,day:t,w:rd.w,prev:!!prev,on:!!on,src,i:0,n:0,W:0,G:0,want:pl&&started(key,r)?pl:null};
   bookWire();bookLayout();
 }
 function bookClose(){if(placeT)placeFlush();book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');render();}
@@ -1346,18 +1349,65 @@ function bookSync(){ // after a render: close if today's reading changed, else r
   if(!rd||t!==BK.day||rd.w!==BK.w||(!BK.prev&&!BK.on&&pkey(rd.w,rd.r)!==BK.key)||(BK.prev&&!prevPart(rd))||(BK.on&&(!nx||pkey(rd.w,nx.r)!==BK.key))){book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');return;}
   bookLayout();
 }
+/* pages: the reading is cut into pages here, each a plain block of text side by side, rather than with
+   css columns: Safari mishandles selection in columns (no highlight on a paragraph carried over from
+   the page before, and a held selection handle landing on the wrong text after a page turn).
+   a paragraph that runs over a page is split into two pieces (data-c marks the second; data-o is where it
+   starts in the paragraph, data-n the paragraph's length), and kept passages join them back up. */
+const lookSig=()=>[L.size,L.font,L.lh,L.width,L.margin,L.align].join('|');
+function splitFit(b,fits){
+  const pos=[],tw=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let n;
+  while((n=tw.nextNode())){const re=/\s+/g;let m;while((m=re.exec(n.data))){const o=m.index+m[0].length;if(o<n.data.length)pos.push([n,o]);}}
+  if(!pos.length)return null;
+  const probe=b.cloneNode(false);b.replaceWith(probe);
+  const head=k=>{const r=document.createRange();r.setStart(b,0);r.setEnd(pos[k][0],pos[k][1]);return r.cloneContents();};
+  let lo=-1,hi=pos.length-1;
+  while(lo<hi){const m=Math.ceil((lo+hi+1)/2);probe.replaceChildren(head(m));if(fits(probe))lo=m;else hi=m-1;}
+  if(lo<0){probe.replaceWith(b);return null;}
+  probe.replaceChildren(head(lo));probe.classList.add('brk');
+  const tot=+(b.dataset.n||b.textContent.length),o0=+(b.dataset.o||0);probe.dataset.n=tot;probe.dataset.o=o0;
+  const r=document.createRange();r.setStart(pos[lo][0],pos[lo][1]);r.setEnd(b,b.childNodes.length);
+  const rest=b.cloneNode(false);rest.classList.remove('brk');rest.appendChild(r.cloneContents());
+  rest.dataset.c='1';rest.dataset.n=tot;rest.dataset.o=o0+probe.textContent.length;
+  return rest;
+}
+function paginate(c,W,H,G){
+  const src=document.createElement('div');src.innerHTML=BK.src;
+  const tx=src.querySelector('.text'),wid=tx?tx.dataset.w:'',q=[];
+  for(const el of [...src.children]){if(el===tx)for(const b of [...tx.children])q.push([b,1]);else q.push([el,0]);}
+  c.replaceChildren();let pg=null,tw=null;
+  const newPage=()=>{pg=document.createElement('div');pg.className='pg';pg.style.width=W+'px';pg.style.marginRight=G+'px';c.appendChild(pg);tw=null;};
+  const host=isT=>{if(!isT)return pg;if(!tw||tw!==pg.lastElementChild){tw=document.createElement('div');tw.className='text';tw.dataset.w=wid;pg.appendChild(tw);}return tw;};
+  const fits=el=>el.getBoundingClientRect().bottom-pg.getBoundingClientRect().top<=H+.5;
+  const count=()=>pg.querySelectorAll(':scope>:not(.text),:scope>.text>*').length;
+  newPage();let guard=0;
+  while(q.length&&guard++<20000){
+    const[b,isT]=q.shift(),h=host(isT);h.appendChild(b);
+    if(fits(b))continue;
+    if(isT&&/^(P|BLOCKQUOTE)$/.test(b.tagName)){const rest=splitFit(b,fits);if(rest){newPage();q.unshift([rest,1]);continue;}}
+    if(count()===1){newPage();continue;}          // taller than a page on its own: leave it
+    b.remove();const back=[[b,isT]];
+    // a heading goes with what follows it
+    while(tw&&tw.lastElementChild&&/^H[45]$/.test(tw.lastElementChild.tagName)&&count()>1){const x=tw.lastElementChild;x.remove();back.unshift([x,1]);}
+    if(tw&&!tw.firstElementChild)tw.remove();
+    newPage();q.unshift(...back);
+  }
+  if(pg&&!pg.firstElementChild&&c.children.length>1)pg.remove();
+}
+function pageOf(c,want){
+  let best=-1,first=-1;
+  [...c.children].forEach((pg,i)=>{for(const el of pg.querySelectorAll(`[data-s="${want.s}"][data-p="${want.p}"]`)){
+    if(first<0)first=i;const f=el.dataset.n?(+el.dataset.o||0)/(+el.dataset.n):0;if(f<=(want.f||0)+.001)best=i;}});
+  return best>=0?best:Math.max(0,first);
+}
 function bookLayout(){
   if(!BK)return;const v=book.querySelector('.pgv'),c=book.querySelector('.pgc');if(!v||!c)return;
-  const W=v.clientWidth;if(!W)return;const G=Math.round(Math.max(24,W*.08));
-  const oldN=BK.n,frac=oldN>1?BK.i/(oldN-1):null;
-  c.style.columnWidth=W+'px';c.style.columnGap=G+'px';
-  const last=c.lastElementChild,span=last.getBoundingClientRect().right-c.getBoundingClientRect().left;
-  const n=Math.max(1,Math.ceil((span-2)/(W+G)));
-  if(oldN&&n!==oldN&&frac!==null)BK.i=Math.round(frac*(n-1));
-  BK.n=n;BK.W=W;BK.G=G;
-  if(BK.want){const el=c.querySelector(`[data-s="${BK.want.s}"][data-p="${BK.want.p}"]`);if(el){const fr=fragsOf(el,c.getBoundingClientRect().left),tot=fr.reduce((a,q)=>a+q.h,0),goal=(BK.want.f||0)*tot;let acc=0,at=fr[0];
-      for(const q of fr){if(acc+q.h>goal+1){at=q;break;}acc+=q.h;}if(at)BK.i=Math.floor((at.x+2)/(W+G));}BK.want=null;}
-  bookGo(BK.i,false);
+  const W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;const G=Math.round(Math.max(24,W*.08)),sig=lookSig();
+  if(BK.n&&BK.W===W&&BK.H===H&&BK.sig===sig){bookGo(BK.i,false);return;}   // nothing changed: keep the pages (and any selection)
+  const want=BK.n?placeGet(BK.key):BK.want;BK.want=null;
+  paginate(c,W,H,G);
+  Object.assign(BK,{W,H,G,sig,n:c.children.length});
+  bookGo(want?pageOf(c,want):0,false);
 }
 function bookGo(i,anim=true){
   if(!BK)return;i=Math.max(0,Math.min(BK.n-1,i));BK.i=i;
@@ -1366,13 +1416,14 @@ function bookGo(i,anim=true){
   // highlight and handles on text that's moved with a transform
   BK.go=Date.now();v.scrollTo({left:i*(BK.W+BK.G),behavior:anim?'smooth':'auto'});
   book.querySelector('.pgn').textContent=(i+1)+' of '+BK.n;
-  // the paragraph at the top of this page (measured within the text, so a page-turn animation doesn't matter)
-  const x0=c.getBoundingClientRect().left,edge=i*(BK.W+BK.G)+1;
-  for(const el of c.querySelectorAll('[data-s]')){if(el.getBoundingClientRect().right-x0>edge){
-    const fr=fragsOf(el,x0),tot=fr.reduce((a,q)=>a+q.h,0),before=fr.filter(q=>q.x<edge-2).reduce((a,q)=>a+q.h,0);
-    placeSet(BK.key,+el.dataset.s,+el.dataset.p,tot?before/tot:0);break;}}
+  // your place: the paragraph at the top of this page, and how far into it this page starts
+  const el=c.children[i]&&c.children[i].querySelector('[data-s]');
+  if(el)placeSet(BK.key,+el.dataset.s,+el.dataset.p,el.dataset.n?(+el.dataset.o||0)/(+el.dataset.n):0);
 }
+let bkRO=null;
 function bookWire(){
+  // the page area can change size without the window changing (the player bar, say): lay out again
+  if(window.ResizeObserver){if(bkRO)bkRO.disconnect();bkRO=new ResizeObserver(()=>{clearTimeout(bkRz);bkRz=setTimeout(()=>{if(BK)bookLayout();},120);});const v=book.querySelector('.pgv');if(v)bkRO.observe(v);}
   if(book.dataset.wired)return;book.dataset.wired='1';
   let tx=null;
   const selNow=()=>{const s=getSelection();return !!(s&&!s.isCollapsed);};
@@ -1526,8 +1577,15 @@ async function saveFile(name,text,type){
 
 /* keep: select text in a reading, tap the bar */
 const keepbar=$('#keepbar');let selInfo=null,hideT=null;
+function selText(sel){
+  const r=sel.getRangeAt(0);if(!book.contains(r.commonAncestorContainer)||!book.querySelector('.pgc [data-c]'))return sel.toString().trim();
+  const box=document.createElement('div');box.style.cssText='position:fixed;left:-9999px;top:0;width:600px';box.appendChild(r.cloneContents());document.body.appendChild(box);
+  for(const el of [...box.querySelectorAll('[data-c]')]){const all=[...box.querySelectorAll('[data-s]')],pr=all[all.indexOf(el)-1];
+    if(pr&&pr.dataset.s===el.dataset.s&&pr.dataset.p===el.dataset.p){pr.append(' ',...el.childNodes);el.remove();}}
+  const t=box.innerText;box.remove();return t.trim();
+}
 document.addEventListener('selectionchange',()=>{
-  const sel=getSelection(),txt=sel&&!sel.isCollapsed?sel.toString().trim():'';
+  const sel=getSelection(),txt=sel&&!sel.isCollapsed&&sel.rangeCount?selText(sel):'';
   const node=sel&&sel.anchorNode,el=node?(node.nodeType===1?node:node.parentElement):null,host=el&&el.closest('.text[data-w]');
   if(txt&&host){
     const pe=el.closest('[data-s]');
