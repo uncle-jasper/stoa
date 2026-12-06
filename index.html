@@ -45,7 +45,7 @@ body.booking{overflow:hidden}
 #book .bh .link{padding:10px 0}
 #book .bt{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #book .pgv{flex:1;position:relative;overflow:hidden;font-size:var(--rs);width:min(var(--mw,34em),calc(100% - 2 * var(--side,20px)));margin:14px auto 0}
-#book .pgc{position:absolute;top:0;left:0;width:100%;height:100%;column-fill:auto;transition:transform .3s ease;will-change:transform}
+#book .pgc{position:absolute;top:0;left:0;width:100%;height:100%;column-fill:auto}
 #book .pgc .text{max-width:none}
 #book .pgc .wt{margin-top:.6em}
 #book .endpg{text-align:center;padding:1.6em 0 0;font-size:12px;color:var(--dim)}
@@ -1361,8 +1361,10 @@ function bookLayout(){
 }
 function bookGo(i,anim=true){
   if(!BK)return;i=Math.max(0,Math.min(BK.n-1,i));BK.i=i;
-  const c=book.querySelector('.pgc');if(!c)return;
-  c.style.transition=anim?'':'none';c.style.transform=`translate3d(${-i*(BK.W+BK.G)}px,0,0)`;
+  const c=book.querySelector('.pgc'),v=book.querySelector('.pgv');if(!c||!v)return;
+  // pages turn by scrolling the page window, not by moving the text: iPhones hide the selection
+  // highlight and handles on text that's moved with a transform
+  BK.go=Date.now();v.scrollTo({left:i*(BK.W+BK.G),behavior:anim?'smooth':'auto'});
   book.querySelector('.pgn').textContent=(i+1)+' of '+BK.n;
   // the paragraph at the top of this page (measured within the text, so a page-turn animation doesn't matter)
   const x0=c.getBoundingClientRect().left,edge=i*(BK.W+BK.G)+1;
@@ -1388,9 +1390,9 @@ function bookWire(){
       else if(Math.abs(dy)>14){tx=null;return;}
       else return;
     }
-    e.preventDefault();const c=book.querySelector('.pgc');if(!c)return;
+    e.preventDefault();const v=book.querySelector('.pgv');if(!v)return;
     const edge=(BK.i===0&&dx>0)||(BK.i===BK.n-1&&dx<0);
-    c.style.transition='none';c.style.transform=`translate3d(${-BK.i*(BK.W+BK.G)+(edge?dx/3:dx)}px,0,0)`;
+    v.scrollLeft=BK.i*(BK.W+BK.G)-(edge?dx/3:dx);
   },{passive:false});
   const end=e=>{
     if(!tx||!BK){tx=null;return;}
@@ -1400,6 +1402,12 @@ function bookWire(){
     tx=null;
   };
   z.addEventListener('touchend',end);z.addEventListener('touchcancel',end);
+  let sT=0;
+  z.addEventListener('scroll',e=>{
+    if(!BK||!e.target.classList||!e.target.classList.contains('pgv'))return;clearTimeout(sT);
+    sT=setTimeout(()=>{if(!BK||tx||Date.now()-BK.go<700)return;const v=e.target,step=BK.W+BK.G;if(!step)return;
+      const i=Math.round(v.scrollLeft/step);if(Math.abs(v.scrollLeft-i*step)>1||i!==BK.i)bookGo(i,!selNow());},250);
+  },true);
   // tap the outer edges to turn: right third forward, left third back
   z.addEventListener('click',e=>{
     if(!BK||e.target.closest('button,a,.bh')||bkSel||selNow())return;
