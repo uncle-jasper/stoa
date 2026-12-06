@@ -76,7 +76,7 @@ in a reading spread over several days, **← day N: finish the part before** ope
 
 ## kept passages
 
-select any words in a reading and tap **keep this passage**. the **kept** tab lists them; *export .md* or *copy all* gives markdown blockquotes with author, work and section, ready for your commonplace book.
+select any words in a reading and tap **keep this passage**. the **kept** tab lists them; *export .md* or *copy all* gives markdown blockquotes with author, work and section, ready for your commonplace book. in the page-turning reader, a passage can run onto the next page: drag the end of the selection into the bottom-right corner and hold it there for about a second; the page turns with the selection intact, and you carry on dragging to where the passage ends. (because this watches where the selection ends, a selection left on the last words of a page also turns it after a second; the selection and the keep button stay.)
 
 ## practices
 

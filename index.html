@@ -1535,6 +1535,23 @@ document.addEventListener('selectionchange',()=>{
     selActive=true;clearTimeout(hideT);keepbar.hidden=false;
   }else{selActive=false;clearTimeout(hideT);hideT=setTimeout(()=>{keepbar.hidden=true;},600);}
 });
+// in the paged reader: a selection whose end sits on the last lines of the page, near the right,
+// for about a second (a handle held in the bottom corner) turns the page and keeps the selection,
+// so it can carry on onto the next page. Safari doesn't report the finger during a handle drag,
+// only where the selection ends, so that's what this watches.
+let holdT=0;
+document.addEventListener('selectionchange',()=>{
+  clearTimeout(holdT);if(!BK||book.hidden||BK.i>=BK.n-1)return;
+  const sel=getSelection(),v=book.querySelector('.pgv');if(!v||!sel||sel.isCollapsed||!sel.focusNode||!v.contains(sel.focusNode))return;
+  const at=()=>{const r=document.createRange();try{r.setStart(sel.focusNode,sel.focusOffset);r.collapse(true);}catch(e){return null;}
+    let q=r.getBoundingClientRect();if(!q||(!q.width&&!q.height&&!q.top)){const rs=sel.getRangeAt(0).getClientRects();q=rs.length?rs[rs.length-1]:null;}return q;};
+  const q=at();if(!q)return;
+  const vr=v.getBoundingClientRect(),lh=(parseFloat(getComputedStyle(v).fontSize)||19)*(+L.lh||1.62);
+  const corner=q.bottom>vr.bottom-lh*1.8&&q.left>vr.left+vr.width*.45&&q.left<vr.right+4&&q.top<vr.bottom+4;
+  if(!corner)return;
+  const fN=sel.focusNode,fO=sel.focusOffset,i=BK.i;
+  holdT=setTimeout(()=>{const s2=getSelection();if(BK&&!book.hidden&&BK.i===i&&s2&&!s2.isCollapsed&&s2.focusNode===fN&&s2.focusOffset===fO)bookGo(i+1);},900);
+});
 function doKeep(){
   const si=selInfo;if(!si)return;keepbar.hidden=true;selInfo=null;selActive=false;
   const m=wmeta(si.w),w=cache.get(si.w);if(!m)return;
