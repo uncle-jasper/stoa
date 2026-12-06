@@ -41,6 +41,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #book[hidden]{display:none}
 body.playing #book{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 body.booking{overflow:hidden}
+body.booking #app{visibility:hidden}
 #book .bh{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 var(--side,20px);font-size:12px;color:var(--dim)}
 #book .bh .link{padding:10px 0}
 #book .bt{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1291,6 +1292,11 @@ function nextOn(d){
   if(JSON.stringify(c.chunks[c.i-1])!==JSON.stringify(last))return null;
   return{r:c.chunks[c.i],n:c.i+1,of:c.chunks.length};
 }
+// before today is done: the part after today's, for the end of today's reading in the reader
+function doneOnNext(d){
+  const rd=d&&d.reading,c=S.rot.cur;if(!rd||d.done||!c||c.th||c.w!==rd.w||c.i+1>=c.chunks.length)return null;
+  return JSON.stringify(c.chunks[c.i])===JSON.stringify(rd.r)?{n:c.i+2,of:c.chunks.length}:null;
+}
 // "day 3 of 13", or "days 3–4 of 13" when you read on
 const daysTxt=d=>{const rd=d.reading,mo=d.more||[];return rd.of>1?(mo.length?'days '+rd.n+'\u2013'+mo[mo.length-1].n:'day '+rd.n)+' of '+rd.of:'one sitting';};
 function onDone(){
@@ -1332,7 +1338,7 @@ function bookOpen(prev,on){
   const key=pkey(rd.w,r),lb=prev||on?labelFor(w,r):rd.label,dn=on?nx.n:prev?rd.n-1:0;
   const end=on?`\u00B7 end of day ${dn} \u00B7<br>${nx.n<nx.of?`<button class="link" data-act="ondone" data-go="1">day ${dn} read \u00B7 read on \u2192</button><br>`:''}<button class="link" data-act="ondone">day ${dn} read \u00B7 back to today</button>`
     :prev?`\u00B7 end of day ${dn} \u00B7<br><button class="link" data-act="book">on to today\u2019s reading \u2192</button>`
-    :`\u00B7 end of today\u2019s reading \u00B7<br>${d.done&&nextOn(d)?`<button class="link" data-act="readon">read on: day ${nextOn(d).n} of ${nextOn(d).of} \u2192</button><br>`:''}<button class="link" data-act="bookclose">back to today \u2192</button>`;
+    :`\u00B7 end of today\u2019s reading \u00B7<br>${!d.done&&doneOnNext(d)?`<button class="link" data-act="doneon">done for today \u00B7 read on: day ${doneOnNext(d).n} of ${doneOnNext(d).of} \u2192</button><br>`:''}${d.done&&nextOn(d)?`<button class="link" data-act="readon">read on: day ${nextOn(d).n} of ${nextOn(d).of} \u2192</button><br>`:''}<button class="link" data-act="bookclose">back to today \u2192</button>`;
   book.innerHTML=`<div class="bh"><button class="link" data-act="bookclose">\u2190 today</button><span class="bt">${esc(m.title)}${dn?' \u00B7 day '+dn:''}</span><button class="link" data-act="reader" aria-label="reading settings">Aa</button></div>
 <div class="pgv"><div class="pgc"></div></div>
 <div class="bf"><span class="pgn">\u00a0</span></div>`;
@@ -2243,6 +2249,7 @@ const H={
   rpage(a){L.page=a.dataset.v;lsave();readerSheet();},
   book(){bookOpen();},
   bookprev(){bookOpen(true);},
+  doneon(){const d=S.days[today()];if(!d||d.done||!doneOnNext(d))return;markDone();readOpen=false;if(BK){book.hidden=true;BK=null;}bookOpen(false,true);flash('done for today',1);},
   readon(){if(paged()){if(BK)bookClose();bookOpen(false,true);}else onSheet();},
   ondone(a){const inBook=!!BK;const nx=onDone();if(!nx)return;
     if(a.dataset.go&&nextOn(S.days[today()])){if(inBook){book.hidden=true;BK=null;bookOpen(false,true);}else onSheet();return;}

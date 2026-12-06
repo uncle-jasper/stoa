@@ -66,7 +66,7 @@ needs iOS 16.4 or later. DRM-free EPUBs only.
 
 ## reading on
 
-once today is marked done, a long work split over several days offers **read on: day N of M →** (on the today page, and at the end of today's part in the reader). finish that part (**day N read**) and you can keep going, one part at a time; tomorrow picks up after the last part you finished. open one and stop partway and tomorrow gives you that part, with *continue where you stopped*. it isn't offered past a work's last part: a new work starts the next day. the days view and your notes show it as *days 3–5 of 13*. undoing *done* undoes the parts read on too.
+at the end of today's part in the reader, **done for today · read on: day N →** marks the day done and opens the next part in one tap. once today is marked done, a long work split over several days also offers **read on: day N of M →** (on the today page, and at the end of today's part in the reader). finish that part (**day N read**) and you can keep going, one part at a time; tomorrow picks up after the last part you finished. open one and stop partway and tomorrow gives you that part, with *continue where you stopped*. it isn't offered past a work's last part: a new work starts the next day. the days view and your notes show it as *days 3–5 of 13*. undoing *done* undoes the parts read on too.
 
 ## your place in a reading
 
