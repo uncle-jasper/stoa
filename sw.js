@@ -25,8 +25,10 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
+  // the app page itself: ask the server every time (a quick 'not modified' when unchanged) so updates aren't held back by the browser's cache
+  const page = e.request.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname);
   e.respondWith(
-    fetch(e.request)
+    (page ? fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request))
       .then(r => { if (r.ok) { const copy = r.clone(); caches.open(C).then(c => c.put(e.request, copy)); } return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('./') : undefined)))
   );
