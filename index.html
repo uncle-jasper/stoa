@@ -787,20 +787,21 @@ const cardBy=id=>cardList().find(c=>c.id===id);
 function nextPractice(t,ignoreHold,avoid){
   const P=S.prac,ids=cardList().filter(c=>!c.off).map(c=>c.id);if(!ids.length)return null;
   if(!ignoreHold&&P.hold&&P.hold.until>=t&&ids.includes(P.hold.id))return P.hold.id;
-  // most days, a card from this month's theme (not one used in the last few days)
+  // nothing from the last two weeks (fewer if only a few practices are on)
+  const span=Math.min(14,ids.length-1),recent=new Set();
+  for(let k=1;k<=span;k++){const d=S.days[addDays(t,-k)];if(d&&d.practice)recent.add(d.practice);}
+  const ok=id=>id!==avoid&&!recent.has(id);
+  // about three days a week, a practice from this month's theme
   const th=themeFor(t);
-  if(th&&Math.random()<0.7){
-    const recent=new Set();for(let k=1;k<=4;k++){const d=S.days[addDays(t,-k)];if(d&&d.practice)recent.add(d.practice);}
-    const opts=th.cards.filter(id=>ids.includes(id)&&id!==avoid&&!recent.has(id));
-    if(opts.length)return pick(opts);
-  }
+  if(th&&Math.random()<0.4){const opts=th.cards.filter(id=>ids.includes(id)&&ok(id));if(opts.length)return pick(opts);}
+  // otherwise the next in a shuffled cycle through all of them, skipping recent ones
   let order=(P.order||[]).filter(id=>ids.includes(id));
   for(const id of shuffle(ids))if(!order.includes(id))order.push(id);
   let i=P.i||0;
-  for(let k=0;k<2;k++){
+  for(let k=0;k<order.length*2;k++){
     if(i>=order.length){order=shuffle(ids);i=0;}
-    if(order[i]===avoid&&ids.length>1){i++;continue;}
-    break;
+    if(ok(order[i])||ids.length<2)break;
+    i++;
   }
   if(i>=order.length){order=shuffle(ids);i=0;}
   const id=order[i];P.order=order;P.i=i+1;stamp(P);return id;
