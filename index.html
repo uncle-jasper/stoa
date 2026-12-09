@@ -1476,13 +1476,13 @@ function bookWire(){
 addEventListener('resize',()=>{clearTimeout(bkRz);bkRz=setTimeout(()=>{if(BK)bookLayout();},150);});
 
 /* ---------- obsidian folder: stoa writes markdown into the vault in dropbox ---------- */
-const obsCfg=()=>{const o=S.meta.obs||{};return{dir:o.dir||'',days:o.days!==false,kept:o.kept!==false,name:o.name||'stoa YYYY-MM-DD',kname:o.kname||'stoa kept'};};
+const obsCfg=()=>{const o=S.meta.obs||{};return{dir:o.dir||'',days:o.days!==false,kept:o.kept!==false,kstyle:o.kstyle==='works'?'works':'one',name:o.name||'stoa YYYY-MM-DD',kname:o.kname||'stoa kept'};};
 const obsDir=()=>obsCfg().dir;
 const obsDayName=ds=>{const c=obsCfg(),[y,m,d]=ds.split('-');return c.name.replace(/YYYY/g,y).replace(/MM/g,m).replace(/DD/g,d).replace(/[\\/:*?"<>|#^\[\]]/g,'-').trim()||'stoa '+ds;};
 const obsSafe=s=>s.replace(/[\\/:*?"<>|#^\[\]]/g,'-').trim();
 const OBS_DAYS=45;
 function obsSec(){
-  const c=obsCfg(),what=[c.days&&'a note for each day you practise',c.kept&&'<i>'+esc(obsSafe(c.kname))+'.md</i> with every kept passage'].filter(Boolean).join(' and ')||'nothing (both are off)';
+  const c=obsCfg(),what=[c.days&&'a note for each day you practise',c.kept&&(c.kstyle==='works'?'a highlights note for each work you’ve kept passages from':'<i>'+esc(obsSafe(c.kname))+'.md</i> with every kept passage')].filter(Boolean).join(' and ')||'nothing (both are off)';
   return `<div class="sec"><div>notes folder</div>${c.dir
     ?`<p class="dim small" style="margin:4px 0 10px">writing to <span style="color:var(--fg)">${esc(c.dir)}</span>: ${what}. ${L.obsAt?'last written '+dLabel(dk(L.obsAt))+' '+hm(L.obsAt)+'.':''}${L.obsErr?' <span class="danger">'+esc(L.obsErr)+'</span>':''}</p><div class="btns" style="margin-top:0"><button data-act="obsset">settings</button>${c.days?'<button data-act="obsall">write all past days</button>':''}</div>`
     :`<p class="dim small" style="margin:4px 0 10px">if your obsidian vault (or any markdown notes folder) lives in dropbox, stoa can write each day and your kept passages straight into it as markdown notes.</p><button data-act="obsset">choose a folder</button>`}</div>`;
@@ -1495,9 +1495,12 @@ function obsSheet(){
 <p class="dim small">if you sync obsidian with the remotely save plugin, the vault is usually at <i>/Apps/remotely-save/vault name</i>. your stoa dropbox app needs “full dropbox” access to reach a folder outside its own.</p>
 <label for="o-dir">folder</label><input id="o-dir" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="/Obsidian/My Vault/stoa" value="${esc(c.dir)}">
 <label>write</label>
-<div id="o-what">${ck('days',c.days,'a note for each day: reading, practice, done, evening review answers and that day’s kept passages')}${ck('kept',c.kept,'one note with all kept passages, newest first')}</div>
+<div id="o-what">${ck('days',c.days,'a note for each day: reading, practice, done, evening review answers and that day’s kept passages')}${ck('kept',c.kept,'kept passages')}</div>
+<label>kept passages as</label>
+<div class="opts" id="o-kstyle"><button class="opt${c.kstyle==='one'?' on':''}" data-act="obsks" data-v="one">one note, newest first</button><button class="opt${c.kstyle==='works'?' on':''}" data-act="obsks" data-v="works">a note per work</button></div>
+<p class="dim small" style="margin:6px 0 0"><i>a note per work</i> writes <i>title (stoa).md</i> in the same layout as the obsidian kobo highlights importer: sections as headings, each passage followed by its date. point the folder at your highlights folder and your kept passages sit beside your kobo highlights.</p>
 <label for="o-name">day note name <span class="dim">(YYYY, MM, DD become the date)</span></label><input id="o-name" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.name)}">
-<label for="o-kname">kept note name</label><input id="o-kname" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.kname)}">
+<label for="o-kname">kept note name <span class="dim">(one note only)</span></label><input id="o-kname" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.kname)}">
 <p class="dim small" style="margin-top:12px">stoa rewrites these notes when something changes, so put your own thoughts in other notes and link to them. if your daily notes are named by date alone, keep a prefix like “stoa” here so the names don’t clash.</p>
 <div class="err"></div>
 <div class="btns"><button class="go" data-act="obssave">save</button>${c.dir?'<button class="danger" data-act="obsoff">stop writing</button>':''}<button data-act="close">cancel</button></div>`);
@@ -1519,7 +1522,8 @@ async function obsSave(){
         return sheetErr('dropbox said: '+x.slice(0,140));}
     }
   }catch(e){return sheetErr(String(e.message||e));}
-  S.meta.obs={dir,days:tog('days'),kept:tog('kept'),name,kname};stamp(S.meta);save();L.obsH={};L.obsErr='';lsave();closeSheet();
+  const kstyle=($('#o-kstyle .on')||{}).dataset?.v==='works'?'works':'one';
+  S.meta.obs={dir,days:tog('days'),kept:tog('kept'),kstyle,name,kname};stamp(S.meta);save();L.obsH={};L.obsErr='';lsave();closeSheet();
   flash('writing…');await obsWrite();render();
   flash(L.obsErr?'couldn’t write: '+L.obsErr:'written to your notes folder',!L.obsErr,!!L.obsErr);
 }
@@ -1531,6 +1535,36 @@ function obsDayMd(ds){
 function obsKeptMd(){
   const ks=keptList(),c=obsCfg();
   return '---\nsource: stoa\n---\n\n'+(ks.length?ks.map(k=>keptMd(k)+'\n\nkept '+k.date+(c.days?' · [['+obsDayName(k.date)+']]':'')).join('\n\n---\n\n'):'nothing kept yet.')+'\n';
+}
+/* kept passages as one highlights note per work, in the kobo-importer layout */
+const yq=s=>'"'+String(s||'').replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+function obsWorkNotes(){
+  const ks=keptList().slice().reverse(),groups=new Map();
+  for(const k of ks){const key=k.w||k.wt;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(k);}
+  const used=new Set(),out=[];
+  for(const list of groups.values()){
+    const k0=list[0];let name=obsSafe(k0.wt||'untitled');
+    if(used.has(name.toLowerCase()))name=obsSafe((k0.wt||'untitled')+(k0.tr?' - '+k0.tr:' - '+(k0.w||'2')));
+    used.add(name.toLowerCase());
+    const L2=['---','type: highlights','title: '+yq(k0.wt),'author: '+yq(k0.au)];
+    if(k0.tr)L2.push('translator: '+yq(k0.tr));
+    L2.push('source: stoa','tags: [highlights]','---','','# '+(k0.wt||'untitled'),'');
+    const secs=new Map();
+    for(const k of list){const s=k.sec||'';if(!secs.has(s))secs.set(s,[]);secs.get(s).push(k);}
+    for(const[sec,items]of secs){
+      if(sec)L2.push('','## '+sec.replace(/\s+/g,' '),'');
+      for(const k of items){
+        const t=k.text.trim().split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').trim().replace(/^(#|\*Created:)/,'\\$1')).filter(Boolean).join('\n\n');
+        L2.push(t,'','*Created: '+k.date+'*','');
+      }
+    }
+    out.push([name+' (stoa).md',L2.join('\n').replace(/\n{3,}/g,'\n\n').trim()+'\n']);
+  }
+  return out;
+}
+async function dbxDelete(path){
+  const r=await api('https://api.dropboxapi.com/2/files/delete_v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
+  if(!r.ok){const x=await r.text();if(!x.includes('not_found'))throw new Error(x.slice(0,140));}
 }
 const hashS=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+s.length;};
 async function dbxPutText(path,text){
@@ -1546,13 +1580,20 @@ async function obsWrite(all){
       const d=S.days[ds];if(!d||(!all&&ds<since))continue;
       if(c.days&&(d.done||d.eve||eveQA(ds).length||hasKeep.has(ds)))files.push([dir+'/'+obsDayName(ds)+'.md',obsDayMd(ds)]);
     }
-    if(c.kept)files.push([dir+'/'+obsSafe(c.kname)+'.md',obsKeptMd()]);
+    const wfiles=[];
+    if(c.kept&&c.kstyle==='works')for(const[n,t]of obsWorkNotes())wfiles.push([dir+'/'+n,t]);
+    else if(c.kept)files.push([dir+'/'+obsSafe(c.kname)+'.md',obsKeptMd()]);
+    files.push(...wfiles);
     let n=0;
     for(const[path,text]of files){
       const h=hashS(text),k=path.toLowerCase();if(L.obsH[k]===h)continue;
       await dbxPutText(path,text);L.obsH[k]=h;n++;
       if(n%10===0)lsave();
     }
+    /* work notes stoa wrote before that no longer have any kept passages */
+    const now=new Set(wfiles.map(f=>f[0].toLowerCase())),prev=L.obsW||[];
+    for(const path of prev)if(!now.has(path.toLowerCase())&&path.toLowerCase().startsWith(dir.toLowerCase()+'/')&&/ \(stoa\)\.md$/i.test(path)){await dbxDelete(path);delete L.obsH[path.toLowerCase()];n++;}
+    L.obsW=wfiles.map(f=>f[0]);
     L.obsErr='';if(n)L.obsAt=Date.now();lsave();
   }catch(e){L.obsErr=String(e.message||e).slice(0,140);lsave();}
   obsBusy=false;
@@ -2312,6 +2353,7 @@ const H={
   obsset(){obsSheet();},
   obssave(){obsSave();},
   obstog(a){a.textContent=a.textContent==='[x]'?'[ ]':'[x]';},
+  obsks(a){document.querySelectorAll('#o-kstyle .opt').forEach(b=>b.classList.toggle('on',b===a));},
   obsoff(){S.meta.obs=null;stamp(S.meta);save();closeSheet();flash('stopped writing to obsidian');},
   obsall(){obsWrite(true).then(()=>{render();flash(L.obsErr?'couldn\u2019t write: '+L.obsErr:'past days written',!L.obsErr,!!L.obsErr);});},
   disc(){confirmSheet('disconnect dropbox? your data stays on this device and in dropbox, but this device stops syncing.','discyes','','disconnect');},
