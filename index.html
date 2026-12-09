@@ -203,17 +203,17 @@ const WPM=180,MIN_W=200;
 /* monthly themes: a loose year in three parts (perception, action, will). cards and works that fit get preference. */
 const THEMES=[
  {name:'clarity',part:'perception',blurb:'See what matters and what doesn\u2019t. Start the year by sorting your attention.',cards:['control','morning','onething','plain','present'],works:['peace-of-mind','enchiridion']},
- {name:'the passions',part:'perception',blurb:'Anger, fear, craving and grief: how they arise, and how a judgment sits underneath each one.',cards:['delay','judgment','insult','citadel'],works:['anger','tusculan']},
- {name:'awareness',part:'perception',blurb:'Notice yourself: your habits, your words, where your mind goes when no one is watching.',cards:['present','witness','silence','morning'],works:['leisure','peace-of-mind']},
+ {name:'the passions',part:'perception',blurb:'Anger, fear, craving and grief: how they arise, and how a judgment sits underneath each one.',cards:['delay','judgment','insult','citadel','count','pleasure'],works:['anger','tusculan']},
+ {name:'awareness',part:'perception',blurb:'Notice yourself: your habits, your words, where your mind goes when no one is watching.',cards:['present','witness','silence','morning','company'],works:['leisure','peace-of-mind']},
  {name:'seeing clearly',part:'perception',blurb:'Strip away the story. See things as they are, not as fear or pride paints them.',cards:['judgment','plain','handles','above'],works:['discourses','enchiridion']},
  {name:'right action',part:'action',blurb:'Philosophy as something you do. Act well in the next small thing in front of you.',cards:['roles','witness','reserve','circles'],works:['happy-life','benefits']},
  {name:'obstacles',part:'action',blurb:'The impediment to action advances action. Meet problems as material to work with.',cards:['premeditatio','handles','reserve','amorfati'],works:['providence','firmness']},
  {name:'duty',part:'action',blurb:'What your roles ask of you, and what you owe the people around you.',cards:['roles','circles','sympatheia'],works:['discourses','clemency']},
  {name:'practicality',part:'action',blurb:'Less theory, more use. What works, today, with what you actually have.',cards:['reserve','control','onething','discomfort'],works:['letters','fragments']},
  {name:'resilience',part:'will',blurb:'Hardship as training. Build the steadiness to carry what can\u2019t be avoided.',cards:['discomfort','premeditatio','citadel','insult'],works:['firmness','providence','tusculan']},
- {name:'virtue and kindness',part:'will',blurb:'Goodness toward others as the point of it all, not an extra.',cards:['circles','sympatheia','silence','handles'],works:['clemency','benefits','happy-life']},
+ {name:'virtue and kindness',part:'will',blurb:'Goodness toward others as the point of it all, not an extra.',cards:['circles','sympatheia','silence','handles','debts'],works:['clemency','benefits','happy-life']},
  {name:'acceptance',part:'will',blurb:'Want what happens. Let go of what was only ever on loan.',cards:['amorfati','loan','control','reserve'],works:['helvia','polybius','providence']},
- {name:'mortality',part:'will',blurb:'End the year remembering that it ends. Time is the one thing that is truly yours.',cards:['mori','negviz','loan','above','present'],works:['shortness','marcia','tusculan']}
+ {name:'mortality',part:'will',blurb:'End the year remembering that it ends. Time is the one thing that is truly yours.',cards:['mori','negviz','loan','above','present','ledger'],works:['shortness','marcia','tusculan']}
 ];
 // loose theme matching for any text, imported books included: word stems per theme, scored as hits per 1000 words
 const THEME_WORDS=[
@@ -347,7 +347,7 @@ const CARDS=[
  review:'Would my witness have been glad to see today?'},
 {id:'onething',name:'One thought to carry',src:'Seneca, Letters 2',
  idea:'Don\u2019t skim many ideas; take one and digest it. Seneca closed his early letters with a single thought for the day.',
- how:'From this morning\u2019s reading, pick one sentence. Keep it (select it and tap keep) and copy it into your pocket notebook. Bring it to mind three times today.',
+ how:'From this morning\u2019s reading, pick one sentence. Keep it (select it and tap keep) and write it somewhere you\u2019ll see it today. Bring it to mind three times today.',
  notice:'Where the sentence meets a real moment in your day.',
  review:'Where did today\u2019s sentence show up in my life?'},
 {id:'silence',name:'Speak less',src:'Epictetus, Enchiridion 33',
@@ -364,7 +364,32 @@ const CARDS=[
  idea:'What you have (things, health, people) was lent, not given, and can be called back. Hold it with gratitude rather than a grip.',
  how:'Look around your home and pick three things you\u2019d hate to lose. For each, say: \u201cthis is on loan.\u201d Then use one of them today with deliberate care.',
  notice:'Whether gratitude or anxiety shows up first.',
- review:'What did I hold too tightly today?'}
+ review:'What did I hold too tightly today?'},
+{id:'count',name:'Count the days',src:'Epictetus, Discourses 2.18',
+ idea:'Every habit is fed by the acts that match it and starved by the ones that don’t. Epictetus’s cure for a temper: count the days you weren’t angry. “I used to be angry every day; now every other day; then every third and fourth.”',
+ how:'Choose one habit to starve: anger, complaining, the reflexive scroll. Keep a running count wherever you’ll see it each evening, whether a notebook, a note on your phone, or a mark on a calendar, and add a mark for each day you didn’t give in. A lapse doesn’t erase the count; that day just doesn’t get a mark.',
+ notice:'The moment the habit asks to be fed.',
+ review:'Did I feed the habit today, or starve it?'},
+{id:'pleasure',name:'Pause before a pleasure',src:'Epictetus, Enchiridion 34',
+ idea:'When a pleasure presents itself, don’t be carried off by it. Make it wait. Picture two moments: enjoying it, and afterwards, whether you’ll be glad or reproach yourself.',
+ how:'Pick the pleasure most likely to pull at you today: the second drink, the extra episode, the late-night phone. When it comes, wait a minute and run the two pictures. Then choose, either way, on purpose.',
+ notice:'Whether the wanting survives the wait.',
+ review:'Which pleasure did I choose today, and which chose me?'},
+{id:'ledger',name:'Account for your time',src:'Seneca, Letters 1',
+ idea:'“Claim yourself for yourself.” Some time is taken from us, some stolen, some slips away, and the most shameful loss is through carelessness. Keep an account of your hours the way a careful spender keeps one of money.',
+ how:'Three times today (midmorning, midafternoon, evening), write one line: where the last few hours went. No judging yet, just the ledger.',
+ notice:'The hours you can’t account for.',
+ review:'Where did today’s hours go, and which would I spend again?'},
+{id:'debts',name:'Your debts',src:'Marcus Aurelius, Meditations, Book 1',
+ idea:'Marcus opens the Meditations not with his own ideas but with his debts: what he learned from his grandfather, his mother, his teachers. Gratitude made specific.',
+ how:'Pick one person, living or not, who shaped you. Write one line in Marcus’s form: “From ___: ___.” Name the trait, not just the person. If they’re alive, consider telling them.',
+ notice:'Where that trait shows up in what you do today.',
+ review:'Whose lessons did I use today?'},
+{id:'company',name:'Choose your company',src:'Seneca, Letters 7',
+ idea:'We take on the habits of the people around us. “Associate with those who will make a better man of you. Welcome those whom you yourself can improve.”',
+ how:'Before you see people today, ask of each: what will this bring out in me? Afterwards, check. If someone always draws out your worst, notice it without blaming them; the question is who you become around them.',
+ notice:'What you’re like after time with each person.',
+ review:'Who made me better today, and whom did I make better?'}
 ];
 
 /* ---------- helpers ---------- */
