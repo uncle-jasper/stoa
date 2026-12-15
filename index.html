@@ -756,7 +756,8 @@ function setMode(id,m){
 // short entries (Enchiridion, Meditations), pieces read whole in a day (a lecture, a letter), long works read over days
 const KIND={short:'short passages, a few at a time',piece:'pieces read whole in a day',long:'long, read over several days'};
 // books whose entries read well in any order: short entries, and letters
-function entryish(work,meta){const k=canonOf(meta);if(k&&(ENTRY_WORKS.includes(k)||k==='letters'))return true;return kindOf(work.sw.map(a=>a.reduce((x,y)=>x+y,0)).filter(n=>n>0),S.meta.target||1100)==='short';}
+function entryish(work,meta){const k=canonOf(meta);if(k&&(ENTRY_WORKS.includes(k)||k==='letters'||k==='discourses'))return true;   // standalone pieces: fine to read one early when it fits the theme
+return kindOf(work.sw.map(a=>a.reduce((x,y)=>x+y,0)).filter(n=>n>0),S.meta.target||1100)==='short';}
 function kindOf(ws,T){const s=[...ws].sort((a,b)=>a-b),med=s[Math.floor(s.length/2)]||0;return med<450?'short':med>1.3*T?'long':'piece';}
 
 function suggestParts(sections,T,author){
