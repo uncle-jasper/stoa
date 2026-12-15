@@ -488,12 +488,15 @@ const epGet=id=>tx('readonly',s=>s.get(id),'eps'),epPut=e=>tx('readwrite',s=>s.p
 /* ---------- library ---------- */
 let BUILTIN=[],localBooks=new Set();
 const cache=new Map(),loading=new Map();
+// one name per author, however an epub spells it ("Lucius Annaeus Seneca;", "Marcus Aurelius Antoninus", "EPICTETUS")
+const AUTH=[[/cicero/i,'Cicero'],[/seneca/i,'Seneca'],[/epictetus/i,'Epictetus'],[/aurelius|^marcus$/i,'Marcus Aurelius'],[/musonius/i,'Musonius Rufus']];
+function auName(a){a=String(a||'').replace(/[\s;,.:\/]+$/,'').replace(/^[\s;,.:]+/,'').trim();if(!a)return 'unknown';for(const[re,n]of AUTH)if(re.test(a))return n;return a;}
 function allWorks(withWhole){
   const b=BUILTIN.map(x=>({...x,builtin:true,local:true}));
   const m=[];
   for(const x of Object.values(S.books)){
     if(!x||x.deleted)continue;
-    const base={id:x.id,title:x.title||'untitled',author:x.author||'unknown',tr:x.tr||'',src:'imported',words:x.words||0,sections:x.sections||0,builtin:false,local:localBooks.has(x.id)};
+    const base={id:x.id,title:x.title||'untitled',author:auName(x.author),tr:x.tr||'',src:'imported',words:x.words||0,sections:x.sections||0,builtin:false,local:localBooks.has(x.id)};
     if(x.parts&&x.parts.length>1){
       if(withWhole)m.push({...base,whole:true});
       for(const pt of x.parts)m.push({...base,id:x.id+'~'+pt.a,book:x.id,part:pt,title:base.title+': '+pt.t,words:pt.w||0,sections:pt.b-pt.a});
@@ -517,7 +520,7 @@ function getWork(id){
       // one part of a book: a view of the book's own sections, nothing copied to disk
       const m=wmeta(id);if(!m)throw new Error('that part no longer exists');
       const bk=await getWork(m.book);
-      w={id,title:m.title,author:bk.author,tr:bk.tr,src:'imported',sections:bk.sections.slice(m.part.a,m.part.b).map(s=>({...s}))};
+      w={id,title:m.title,author:auName(bk.author),tr:bk.tr,src:'imported',sections:bk.sections.slice(m.part.a,m.part.b).map(s=>({...s}))};
     }
     else{w=await idbGet(id);if(!w)throw new Error('not on this device yet');w=clone(w);}
     prep(w);cache.set(id,w);return w;
@@ -594,7 +597,7 @@ async function pickNext(){
     let w=R.pin&&open.find(x=>x.id===R.pin);
     if(!w){
       const authors=[...new Set(open.map(x=>x.author))];
-      const recent=R.recent||(R.last?[R.last]:[]);
+      const recent=(R.recent||(R.last?[R.last]:[])).map(auName);
       let as=authors.filter(a=>!recent.slice(0,2).includes(a));if(!as.length)as=authors.filter(a=>a!==recent[0]);if(!as.length)as=authors;
       // works that fit this month's theme are about three times as likely
       const th=themeFor(today()),wt=x=>fitsTheme(x.id,th)?3:1,wpick=list=>{let n=Math.random()*list.reduce((a,x)=>a+x.v,0);for(const x of list){n-=x.v;if(n<=0)return x.k;}return list[list.length-1].k;};
@@ -1955,7 +1958,7 @@ function readImpInputs(){if(!imp)return;const g=id=>{const e=$(id);return e?e.va
 async function makeImp(buf,name,srcPath){
   const p=await parseEpub(buf);
   if(!p.sections.length)throw new Error('no readable text found in that epub');
-  const im={title:p.title||String(name||'').replace(/\.epub$/i,''),author:p.author,tr:p.tr||'',mode:'pool',srcPath:srcPath||'',
+  const im={title:p.title||String(name||'').replace(/\.epub$/i,''),author:p.author?auName(p.author):'',tr:p.tr||'',mode:'pool',srcPath:srcPath||'',
     sections:p.sections.map(s=>{const words=s.p.reduce((a,x)=>a+wcount(x),0);return{...s,words,on:!(FRONT.test(s.t.trim())||(words<40&&!s.e))};})};
   // a book of dated entries (a page a day) is a daily passage that follows the calendar
   if(dateIndex({sections:im.sections.filter(x=>x.on)}).size>=200){im.mode='passage';im.byDate=true;}
