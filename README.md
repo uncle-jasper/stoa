@@ -88,7 +88,11 @@ more → **podcasts** → search a show by name and add it. the latest 3 episode
 
 under the player: **− 15s**, a speed button (tap to step through 1×, 1.25×, 1.5×, 1.75×, 2×; remembered on each device) and **+ 30s**. the lock screen shows the same skip buttons. your place in each episode syncs through Dropbox when you pause, finish, close the player or leave the app, so you can stop on the phone and carry on on the iPad.
 
-**saving for offline:** tap **save** beside an episode and it downloads to that device (shown as a percentage; tap again to stop). a saved episode plays from the device, offline included, and stays listed even after newer episodes push it out of the latest 3. it's deleted on its own once you finish it, or tap **saved** to delete it sooner. saved audio stays on that device only; it isn't synced. this only works when the show's host lets other sites read its files: stoa finds out on the first try, and for a show whose host doesn't, it says so and stops offering **save** (streaming still works).
+**show notes:** tap **notes** under an episode to read its show notes (links open in the browser), with play and keep-for-later buttons.
+
+**later:** tap **later** to keep an episode listed after newer ones push it out of the latest 3. it syncs to your other devices (just the title, date, link and notes, no audio) and clears itself once you finish the episode; tap it again to clear it sooner. it streams like any other episode.
+
+**offline:** tap **offline** under an episode and it downloads to that device (shown as a percentage; tap again to stop). it then plays from the device, with or without a connection, and stays listed even after newer episodes push it out of the latest 3. it's deleted on its own once you finish it, or tap the green **offline** to delete it sooner. the audio stays on that device only; it isn't synced and never goes to Dropbox.
 
 ## sync with Dropbox (optional)
 

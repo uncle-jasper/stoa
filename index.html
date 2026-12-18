@@ -145,10 +145,14 @@ textarea{resize:vertical;min-height:90px;line-height:1.5;font-family:var(--serif
 .ep>span:first-child{min-width:0;overflow-wrap:anywhere}
 .ep .m{color:var(--dim);font-size:12px;white-space:nowrap;text-align:right}
 .ep.on{color:var(--green)}
-.epw{display:flex;align-items:stretch;border-bottom:1px solid var(--faint)}
-.epw .ep{border-bottom:0;flex:1;min-width:0}
-.epw .dl{flex:none;min-width:52px;text-align:right;padding:10px 0 10px 10px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
-.epw .dl.ok{color:var(--green)}
+.epw{border-bottom:1px solid var(--faint)}
+.epw .ep{border-bottom:0;padding-bottom:4px}
+.epa{display:flex;gap:18px;padding:2px 0 10px}
+.epa .link{font-size:12px;color:var(--dim);padding:4px 0;font-variant-numeric:tabular-nums}
+.epa .link.ok{color:var(--green)}
+.notes{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.notes p{margin:0 0 .8em}
+.notes a{color:inherit}
 .show{font-size:12px;color:var(--dim);margin:14px 0 2px}
 #player{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:6}
 #player[hidden]{display:none}
@@ -2026,17 +2030,32 @@ async function itunes(path){
 }
 async function podSearch(q){const d=await itunes('search?media=podcast&entity=podcast&limit=12&term='+encodeURIComponent(q));return(d.results||[]).filter(x=>x.collectionId);}
 const EP_N=3;
+// show notes as plain text (some shows send html): paragraphs kept, tags dropped
+function noteText(h){
+  h=String(h||'');if(!/<[a-z][^>]*>/i.test(h))return h.trim();
+  const d=new DOMParser().parseFromString(h.replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li|h\d)>/gi,'\n\n').replace(/<li[^>]*>/gi,'\u2022 '),'text/html');
+  return (d.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
+}
+const notesHtml=t=>t.split(/\n\s*\n/).map(pa=>'<p>'+esc(pa.trim()).replace(/\n/g,'<br>').replace(/https?:\/\/[^\s<)"']+[^\s<)"'.,;:!?]/g,u=>'<a href="'+u+'" target="_blank" rel="noopener">'+u.replace(/^https?:\/\/(www\.)?/,'')+'</a>')+'</p>').join('');
+// "later": a bookmark that keeps an episode listed after newer ones push it out of the latest three.
+// it syncs (just the title, date, link and notes, no audio) and clears itself once the episode is finished
+const laterOf=pid=>(S.pods[pid]&&S.pods[pid].later)||{};
+function laterSet(pid,e,on){
+  const p=S.pods[pid];if(!p)return;const l={...(p.later||{})};
+  if(on)l[e.id]={t:e.t,url:e.url,date:e.date,ms:e.ms,n:(e.n||'').slice(0,2000),at:Date.now()};else{if(!l[e.id])return;delete l[e.id];}
+  S.pods[pid]=stamp({...p,later:l});save();
+}
 async function podEpisodes(id,force){
-  const c=L.pe[id];if(!force&&c&&Date.now()-c.at<6*3600e3)return c.eps;
+  const c=L.pe[id];if(!force&&c&&Date.now()-c.at<6*3600e3&&c.v===2)return c.eps;
   const d=await itunes('lookup?entity=podcastEpisode&limit='+(EP_N+2)+'&id='+encodeURIComponent(id));
   const eps=(d.results||[]).filter(x=>x.wrapperType==='podcastEpisode'&&x.episodeUrl).sort((a,b)=>Date.parse(b.releaseDate)-Date.parse(a.releaseDate)).slice(0,EP_N)
-    .map(x=>({id:String(x.trackId),t:x.trackName||'episode',url:x.episodeUrl,date:(x.releaseDate||'').slice(0,10),ms:x.trackTimeMillis||0,link:x.trackViewUrl||''}));
-  L.pe[id]={at:Date.now(),eps};lsave();return eps;
+    .map(x=>({id:String(x.trackId),t:x.trackName||'episode',url:x.episodeUrl,date:(x.releaseDate||'').slice(0,10),ms:x.trackTimeMillis||0,link:x.trackViewUrl||'',n:noteText(x.description||x.shortDescription||'').slice(0,4000)}));
+  L.pe[id]={at:Date.now(),eps,v:2};lsave();return eps;
 }
 let podBusy=false;
 async function refreshPods(force){
   if(podBusy||!navigator.onLine)return;podBusy=true;let ch=false;
-  for(const p of podList()){const c=L.pe[p.id];if(force||!c||Date.now()-c.at>6*3600e3){try{await podEpisodes(p.id,true);ch=true;}catch(e){}}}
+  for(const p of podList()){const c=L.pe[p.id];if(force||!c||c.v!==2||Date.now()-c.at>6*3600e3){try{await podEpisodes(p.id,true);ch=true;}catch(e){}}}
   podBusy=false;if(ch)softRender();
 }
 const dur=ms=>{const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+'h '+p2(m%60)+'m':m+'m';};
@@ -2053,11 +2072,12 @@ function listenHtml(){
       const eps=epsOf(p.id);
       if(c&&!eps.length)h+='<p class="dim small">no episodes found.</p>';
       h+=eps.map(e=>{const pos=posOf(p.id,e.id);const st=pos&&pos.done?'played':pos&&pos.t>30?Math.round(pos.t/60)+'m in':'';
-        const sv=L.dl[e.id],dn=dlNow[e.id];
-        const dl=sv?`<button class="link dl ok" data-act="epdl" data-p="${esc(p.id)}" data-e="${esc(e.id)}" aria-label="saved on this device">saved</button>`
-          :dn?`<button class="link dl" data-act="epdl" data-p="${esc(p.id)}" data-e="${esc(e.id)}" aria-label="saving, tap to stop">${dn.pct!=null?dn.pct+'%':'\u2026'}</button>`
-          :L.dlno[p.id]?'':`<button class="link dl" data-act="epdl" data-p="${esc(p.id)}" data-e="${esc(e.id)}" aria-label="save for offline">save</button>`;
-        return `<div class="epw"><button class="ep${curEp&&curEp.id===e.id?' on':''}" data-act="play" data-p="${esc(p.id)}" data-e="${esc(e.id)}"><span>${esc(e.t)}</span><span class="m">${e.date?dLabel(e.date):''}${e.ms?' \u00B7 '+dur(e.ms):''}${st?'<br>'+st:''}</span></button>${dl}</div>`;}).join('');
+        const sv=L.dl[e.id],dn=dlNow[e.id],lt=!!laterOf(p.id)[e.id],da=`data-p="${esc(p.id)}" data-e="${esc(e.id)}"`;
+        const dl=sv?`<button class="link dl ok" data-act="epdl" ${da} aria-label="on this device for offline listening">offline</button>`
+          :dn?`<button class="link dl" data-act="epdl" ${da} aria-label="downloading, tap to stop">${dn.pct!=null?dn.pct+'%':'\u2026'}</button>`
+          :L.dlno[p.id]?'':`<button class="link dl" data-act="epdl" ${da} aria-label="download for offline listening">offline</button>`;
+        const acts=(e.n?`<button class="link" data-act="epnotes" ${da}>notes</button>`:'')+`<button class="link${lt?' ok':''}" data-act="eplater" ${da} aria-label="${lt?'marked for later, tap to clear':'keep for later'}">later</button>`+dl;
+        return `<div class="epw"><button class="ep${curEp&&curEp.id===e.id?' on':''}" data-act="play" ${da}><span>${esc(e.t)}</span><span class="m">${e.date?dLabel(e.date):''}${e.ms?' \u00B7 '+dur(e.ms):''}${st?'<br>'+st:''}</span></button><div class="epa">${acts}</div></div>`;}).join('');
     }
   }
   return h+'</section>';
@@ -2072,14 +2092,23 @@ function epPrep(){for(const id of Object.keys(L.dl))if(!epURLs[id]){epURLs[id]='
 function epTidy(){for(const id of Object.keys(epURLs))if(!L.dl[id]&&!(curEp&&curEp.id===id)){if(epURLs[id])URL.revokeObjectURL(epURLs[id]);delete epURLs[id];}}
 function epsOf(pid){
   const c=L.pe[pid],eps=c?c.eps.slice():[];
+  for(const[id,x]of Object.entries(laterOf(pid)))if(!eps.some(e=>e.id===id))eps.push({id,t:x.t,url:x.url,date:x.date,ms:x.ms,n:x.n||''});
   for(const[id,x]of Object.entries(L.dl))if(x.pid===pid&&!eps.some(e=>e.id===id))eps.push({id,t:x.t,url:x.url,date:x.date,ms:x.ms});
   return eps.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+}
+function epSheet(pid,eid){
+  const p=S.pods[pid],e=epsOf(pid).find(x=>x.id===eid);if(!e)return;
+  const pos=posOf(pid,e.id),lt=!!laterOf(pid)[e.id],da=`data-p="${esc(pid)}" data-e="${esc(e.id)}"`;
+  const st=pos&&pos.done?'played':pos&&pos.t>30?Math.round(pos.t/60)+'m in':'';
+  openSheet(`<h2>${esc(e.t)}</h2><p class="dim small">${esc(p?p.name:'')}${e.date?' \u00B7 '+dLabel(e.date):''}${e.ms?' \u00B7 '+dur(e.ms):''}${st?' \u00B7 '+st:''}</p>
+<div class="notes">${e.n?notesHtml(e.n):'<p class="dim">no show notes for this episode.</p>'}</div>
+<div class="btns"><button data-act="epplay" ${da}>${curEp&&curEp.id===e.id?'play / pause':st&&st!=='played'?'resume':'play'}</button><button data-act="eplater" ${da}>${lt?'clear from later':'keep for later'}</button><button data-act="close">close</button></div>`);
 }
 function epForget(id){if(!L.dl[id])return;delete L.dl[id];lsave();epDel(id).catch(()=>{});softRender();}
 const mb=n=>n>=1e6?Math.round(n/1e6)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
 async function epSave(pid,e){
   if(dlNow[e.id]||L.dl[e.id])return;
-  if(!navigator.onLine)return flash('you\u2019re offline: episodes can only be saved with a connection');
+  if(!navigator.onLine)return flash('you\u2019re offline: episodes can only be downloaded with a connection');
   const ac=new AbortController();dlNow[e.id]={ac,pct:null};softRender();
   let r=null;
   try{r=await fetch(e.url,{signal:ac.signal});}
@@ -2089,7 +2118,7 @@ async function epSave(pid,e){
     // a plain request still getting through means the network is fine: the host just doesn't share its files
     let reach=false;const a2=new AbortController();
     try{await fetch(e.url,{mode:'no-cors',signal:a2.signal});reach=true;a2.abort();}catch(x){}
-    if(reach){L.dlno[pid]=Date.now();lsave();flash('this show\u2019s host doesn\u2019t allow saving episodes, so it can only stream',0,1);}
+    if(reach){L.dlno[pid]=Date.now();lsave();flash('this show\u2019s host doesn\u2019t allow offline listening, so it can only stream',0,1);}
     else flash('couldn\u2019t reach the episode. try again in a bit',0,1);
     return softRender();
   }
@@ -2104,9 +2133,9 @@ async function epSave(pid,e){
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
     await epPut({id:e.id,pid,blob,at:Date.now()});
     L.dl[e.id]={pid,t:e.t,url:e.url,date:e.date,ms:e.ms,size:blob.size,at:Date.now()};lsave();epPrep();
-    flash('saved for offline \u00B7 '+mb(blob.size),1);
+    flash('ready offline \u00B7 '+mb(blob.size),1);
   }catch(err){
-    if(!ac.signal.aborted)flash(/quota/i.test(err.name+err.message)?'not enough space on this device to save it':'saving failed: '+(err.message||err),0,1);
+    if(!ac.signal.aborted)flash(/quota/i.test(err.name+err.message)?'not enough space on this device for it':'download failed: '+(err.message||err),0,1);
   }
   delete dlNow[e.id];softRender();
 }
@@ -2144,12 +2173,12 @@ function playEp(pid,eid){
     on('seekto',d=>{if(d&&isFinite(d.seekTime))audio.currentTime=d.seekTime;});on('previoustrack',null);on('nexttrack',null);}catch(err){}
   render();
 }
-const ppNow=()=>{const done=!!(audio.duration&&audio.currentTime>audio.duration-30);L.pp[curEp.id]={t:Math.floor(audio.currentTime),done,at:Date.now()};lsave();if(done)epForget(curEp.id);};
+const ppNow=()=>{const done=!!(audio.duration&&audio.currentTime>audio.duration-30);L.pp[curEp.id]={t:Math.floor(audio.currentTime),done,at:Date.now()};lsave();if(done){epForget(curEp.id);laterSet(curEp.pid,curEp,false);}};
 audio.addEventListener('timeupdate',()=>{if(!curEp||swapping)return;const n=Date.now();if(n-ppT<5000)return;ppT=n;ppNow();if(n-ppS>300e3)posSync();});
 audio.addEventListener('pause',()=>{if(curEp&&!swapping&&audio.currentTime>0){ppNow();posSync();}});
 audio.addEventListener('play',()=>{if(audio.playbackRate!==rate())applyRate();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&curEp&&audio.currentTime>0){ppNow();posSync();}});
-audio.addEventListener('ended',()=>{if(curEp){L.pp[curEp.id]={t:0,done:true,at:Date.now()};epForget(curEp.id);lsave();posSync();softRender();}});
+audio.addEventListener('ended',()=>{if(curEp){L.pp[curEp.id]={t:0,done:true,at:Date.now()};epForget(curEp.id);laterSet(curEp.pid,curEp,false);lsave();posSync();softRender();}});
 function podsSheet(results,q){
   const ps=podList();
   openSheet(`<h2>podcasts</h2>
@@ -2362,9 +2391,13 @@ const H={
   plrate(){const i=RATES.indexOf(rate());L.prate=RATES[(i+1)%RATES.length];lsave();applyRate();},
   epdl(a){const pid=a.dataset.p,id=a.dataset.e,e=epsOf(pid).find(x=>x.id===id);if(!e)return;
     if(dlNow[id]){dlNow[id].ac.abort();return;}
-    if(L.dl[id]){const x=L.dl[id];openSheet(`<h2>saved episode</h2><p>${esc(x.t)}</p><p class="dim small">${mb(x.size||0)} on this device. it\u2019s deleted on its own once you finish the episode.</p><div class="btns"><button class="danger" data-act="epdel" data-e="${esc(id)}">delete it now</button><button data-act="close">keep</button></div>`);return;}
+    if(L.dl[id]){const x=L.dl[id];openSheet(`<h2>offline episode</h2><p>${esc(x.t)}</p><p class="dim small">${mb(x.size||0)} on this device only. it\u2019s deleted on its own once you finish the episode.</p><div class="btns"><button class="danger" data-act="epdel" data-e="${esc(id)}">delete it now</button><button data-act="close">keep</button></div>`);return;}
     epSave(pid,e);},
   epdel(a){epForget(a.dataset.e);closeSheet();},
+  epnotes(a){epSheet(a.dataset.p,a.dataset.e);},
+  eplater(a){const pid=a.dataset.p,e=epsOf(pid).find(x=>x.id===a.dataset.e);if(!e)return;const on=!laterOf(pid)[e.id];laterSet(pid,e,on);
+    if(a.closest('#sheet'))epSheet(pid,e.id);else{flash(on?'kept for later \u00B7 it stays here until you finish it':'cleared from later');render();}},
+  epplay(a){closeSheet();playEp(a.dataset.p,a.dataset.e);render();},
   plclose(){if(curEp&&audio.currentTime>0){ppNow();posSync();}audio.pause();audio.removeAttribute('src');audio.load();curEp=null;epTidy();player.hidden=true;document.body.classList.remove('playing');render();},
   exportjson(){exportJson();},
   restore(){$('#restorefile').click();},
