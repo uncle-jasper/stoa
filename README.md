@@ -39,8 +39,8 @@ nothing private lives in the repo. the built-in texts are public domain, your ow
 ## how readings are picked
 
 - each work is read in its natural units: an entry, a chapter, a letter, an essay. tiny pieces are grouped (a few Meditations entries), and long ones are split into days at paragraph breaks, preferring chapter and subheading boundaries.
-- when a unit is finished, the next is picked at random from works *in rotation*, avoiding the last two authors. within a work you read in order, so over time you read all of it. once everything is read, it starts again.
-- no single run goes past 12 days. a longer book (the Tusculan books) is taken in parts, and the rest comes back later from where you stopped.
+- when a unit is finished, the next is picked at random from works *in rotation*, skipping the last two authors you read when there's a choice (an author is picked first, then one of their works, so an author with many works doesn't crowd out the others). within a work you read in order, so over time you read all of it; books of entries, letters and discourses sometimes bring an unread piece on the month's theme first (see *monthly themes*). once everything is read, it starts again.
+- no single run goes past 12 days. a longer book (the Tusculan books) is taken in parts: the first stretch is marked *part 1*, its last day says the rest comes later, and the rest comes back the next time that author is picked, marked *continued*. the library shows how much of each work you've read, by words.
 - **library** → tap a work to: put it in rotation, make it a *daily passage* (one short passage every day alongside the main reading, which suits books of daily entries), or switch it off; *read this next*; *start it today*; *start from* a chosen chapter; restart it.
 - **more → longest daily reading** sets the day size for split works (~4 / ~6 / ~9 min). short pieces are always read whole.
 

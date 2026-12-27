@@ -561,7 +561,7 @@ function unitFrom(w,pos,T){
       if(acc>=MAX_DAYS*T*0.85&&(x.s!==s||x.p>p)){if(x.p===0||w.sections[x.s].p[x.p][0]==='#'){cut=[x.s,0];break;}if(!best)best=[x.s,x.p];if(acc>=MAX_DAYS*T){cut=best;break;}}
       acc+=w.sw[x.s][x.p];
     }
-    if(cut)return{r:[s,p,cut[0],cut[1]],words:acc};
+    if(cut)return{r:[s,p,cut[0],cut[1]],words:acc,cut:true};
   }
   return{r:[s,p,e,0],words};
 }
@@ -621,7 +621,9 @@ async function pickNext(){
     if(!u){let pos=st.pos;for(let g=0;g<500;g++){u=unitFrom(work,pos,T);if(!u)break;const last=u.r[3]>0?u.r[2]:u.r[2]-1;let all=true;for(let q=u.r[0];q<=last;q++)if(!seen.includes(q)){all=false;break;}if(!all||!seen.length)break;pos=[u.r[2],u.r[3]];}}
     const ch=u?chunksOf(work,u.r,T):[];
     if(!u||!ch.length){setW(w.id,{done:true});if(R.pin===w.id)R.pin=null;continue;}
-    R.cur={w:w.id,chunks:ch,i:0,label:labelFor(work,u.r)};if(tm)R.cur.th=1;
+    // a unit too long for one stretch (Book I of the Tusculans) is read in parts: say so, so the last day doesn't look like the end of it
+    const lb0=labelFor(work,u.r)||(u.cut||u.r[1]>0?(work.sections[u.r[0]].t||''):'');
+    R.cur={w:w.id,chunks:ch,i:0,label:lb0+(u.r[1]>0?(lb0?', ':'')+'continued':u.cut?(lb0?', ':'')+'part 1':'')};if(tm)R.cur.th=1;if(u.cut)R.cur.cut=1;
     R.pin=null;R.last=w.author;R.recent=[w.author,...(R.recent||[]).filter(a=>a!==w.author)].slice(0,3);stamp(R);return;
   }
 }
@@ -865,7 +867,7 @@ async function _ensure(){
       const c0=S.rot.cur;
       if(!c0||!wmeta(c0.w)||!wmeta(c0.w).local||W(c0.w).mode!=='pool'||c0.i>=c0.chunks.length){if(c0)setAside();await pickNext();}
       const c=S.rot.cur;
-      d.reading=c?{w:c.w,r:c.chunks[c.i],n:c.i+1,of:c.chunks.length,label:c.label,...(c.th?{th:1}:{})}:null;ch=true;
+      d.reading=c?{w:c.w,r:c.chunks[c.i],n:c.i+1,of:c.chunks.length,label:c.label,...(c.th?{th:1}:{}),...(c.cut?{cut:1}:{})}:null;ch=true;
       // the rotation itself is behind (that part was finished on an earlier day): move it on
       if(!c||!repeatRead(d,t))break;
       advance(c);
@@ -1064,6 +1066,13 @@ ${c&&c.review?`<div class="ph">with today\u2019s practice</div><p class="pt">${e
 }
 function syncBtn(){return D.refresh?'<button class="link syncline" data-act="sync"></button>':'';}
 
+// how much of a work you've read, by words: everything before your place, plus entries read early for the theme
+function pctRead(id,st){
+  const w=need(id);if(!w||!w.sw)return null;
+  const sum=a=>a.reduce((x,y)=>x+y,0),ns=w.sections.length,[s0,p0]=st.pos;
+  let tot=0,got=0;for(let s=0;s<ns;s++){const n=sum(w.sw[s]);tot+=n;if(s<s0)got+=n;else if(s===s0)got+=sum(w.sw[s].slice(0,p0));else if((st.tseen||[]).includes(s))got+=n;}
+  if(!tot)return null;const v=Math.round(100*got/tot);return got>0?Math.min(99,Math.max(1,v)):0;
+}
 function vLibrary(){
   const ws=allWorks(),c=S.rot.cur;let h='';
   h+=`<div class="sec" style="padding-top:0">`;
@@ -1077,13 +1086,13 @@ function vLibrary(){
     h+=`<div class="sh2">${esc(a)}</div>`;
     for(const w of ws.filter(x=>x.author===a)){
       const st=W(w.id),mode=st.mode;
-      let m=mode==='off'?'off':mode==='passage'?'daily passage':st.done?'finished':(c&&c.w===w.id)?'reading':(st.pos[0]>0||st.pos[1]>0)?Math.round(100*st.pos[0]/Math.max(1,w.sections))+'%':'';
+      let m=mode==='off'?'off':mode==='passage'?'daily passage':st.done?'finished':(c&&c.w===w.id)?'reading':(st.pos[0]>0||st.pos[1]>0||(st.tseen||[]).length)?((v=>v==null?'':v+'%')(pctRead(w.id,st))):'';
       if(!w.local)m='not synced yet';
       if(S.rot.pin===w.id)m='up next';
       h+=`<button class="wrow${mode==='off'?' off':''}" data-act="work" data-id="${esc(w.id)}"><span><span class="t">${esc(w.title)}</span><br><span class="dim small">${w.tr?'tr. '+esc(w.tr)+' \u00B7 ':''}${Math.round(w.words/1000)}k words${w.builtin?'':' \u00B7 yours'}</span></span><span class="m">${m}</span></button>`;
     }
   }
-  h+=`<p class="dim small" style="margin-top:20px">each day\u2019s reading comes from works <i>in rotation</i>. long works are read through over several days; then the next is picked at random, never the same author twice in a row. a <i>daily passage</i> work adds one short passage every day.</p>`;
+  h+=`<p class="dim small" style="margin-top:20px">each day\u2019s reading comes from works <i>in rotation</i>. long works are read through over several days (a very long one in parts of up to about 12 days); then the next is picked at random, skipping the last two authors you read when there\u2019s a choice. a <i>daily passage</i> work adds one short passage every day.</p>`;
   return h;
 }
 
@@ -1196,7 +1205,7 @@ async function workSheet(id){
   let prog='not started';
   if(st.done)prog='finished';
   else if(c&&c.w===id)prog='reading now: '+(c.label||m.title)+', part '+Math.min(c.i+1,c.chunks.length)+' of '+c.chunks.length;
-  else if(w&&(st.pos[0]>0||st.pos[1]>0)&&st.pos[0]<w.sections.length)prog='next up in this work: '+(w.sections[st.pos[0]].t||'section '+(st.pos[0]+1));
+  else if(w&&(st.pos[0]>0||st.pos[1]>0)&&st.pos[0]<w.sections.length)prog='next up in this work: '+(w.sections[st.pos[0]].t||'section '+(st.pos[0]+1))+(st.pos[1]>0?', continued':'')+((v=>v?' \u00B7 '+v+'% read':'')(pctRead(id,st)));
   const opt=(v,l)=>`<button class="opt${st.mode===v?' on':''}" data-act="wmode" data-id="${esc(id)}" data-m="${v}">${l}</button>`;
   const secs=w?w.sections.map((s,i)=>`<option value="${i}">${esc(s.t||'section '+(i+1))}</option>`).join(''):'';
   const t=today(),dn=S.days[t]&&S.days[t].done;
@@ -1322,6 +1331,7 @@ function prevPart(rd){
 }
 // reading on: the next part of today's work, offered once today's own part is done
 // (not past the end of the work: a new one starts the next day)
+const restNote=rd=>{const m=wmeta(rd.w);return 'the rest comes up the next time '+(m?esc(m.author):'this author')+' does';};
 function nextOn(d){
   const rd=d&&d.reading,c=S.rot.cur;if(!rd||!d.done||!c||c.th||c.w!==rd.w||c.i<1||c.i>=c.chunks.length)return null;
   const last=d.more&&d.more.length?d.more[d.more.length-1].r:rd.r;
@@ -1372,9 +1382,9 @@ function bookOpen(prev,on){
   const nx=on?nextOn(d):null;if(on&&!nx)return;
   const r=on?nx.r:prev?prevPart(rd):rd.r;if(!r)return;
   const key=pkey(rd.w,r),lb=prev||on?labelFor(w,r):rd.label,dn=on?nx.n:prev?rd.n-1:0;
-  const end=on?`\u00B7 end of day ${dn} \u00B7<br>${nx.n<nx.of?`<button class="link" data-act="ondone" data-go="1">day ${dn} read \u00B7 read on \u2192</button><br>`:''}<button class="link" data-act="ondone">day ${dn} read \u00B7 back to today</button>`
+  const end=on?`\u00B7 end of day ${dn} \u00B7<br>${rd.cut&&nx.n===nx.of?`<span class="dim">end of this part \u00B7 ${restNote(rd)}</span><br>`:''}${nx.n<nx.of?`<button class="link" data-act="ondone" data-go="1">day ${dn} read \u00B7 read on \u2192</button><br>`:''}<button class="link" data-act="ondone">day ${dn} read \u00B7 back to today</button>`
     :prev?`\u00B7 end of day ${dn} \u00B7<br><button class="link" data-act="book">on to today\u2019s reading \u2192</button>`
-    :`\u00B7 end of today\u2019s reading \u00B7<br>${!d.done&&doneOnNext(d)?`<button class="link" data-act="doneon">done for today \u00B7 read on: day ${doneOnNext(d).n} of ${doneOnNext(d).of} \u2192</button><br>`:''}${d.done&&nextOn(d)?`<button class="link" data-act="readon">read on: day ${nextOn(d).n} of ${nextOn(d).of} \u2192</button><br>`:''}<button class="link" data-act="bookclose">back to today \u2192</button>`;
+    :`\u00B7 end of today\u2019s reading \u00B7<br>${rd.cut&&rd.n===rd.of?`<span class="dim">end of this part \u00B7 ${restNote(rd)}</span><br>`:''}${!d.done&&doneOnNext(d)?`<button class="link" data-act="doneon">done for today \u00B7 read on: day ${doneOnNext(d).n} of ${doneOnNext(d).of} \u2192</button><br>`:''}${d.done&&nextOn(d)?`<button class="link" data-act="readon">read on: day ${nextOn(d).n} of ${nextOn(d).of} \u2192</button><br>`:''}<button class="link" data-act="bookclose">back to today \u2192</button>`;
   book.innerHTML=`<div class="bh"><button class="link" data-act="bookclose">\u2190 today</button><span class="bt">${esc(m.title)}${dn?' \u00B7 day '+dn:''}</span><button class="link" data-act="reader" aria-label="reading settings">Aa</button></div>
 <div class="pgv"><div class="pgc"></div></div>
 <div class="bf"><span class="pgn">\u00a0</span></div>`;
@@ -2356,7 +2366,7 @@ const H={
   ondone(a){const inBook=!!BK;const nx=onDone();if(!nx)return;
     if(a.dataset.go&&nextOn(S.days[today()])){if(inBook){book.hidden=true;BK=null;bookOpen(false,true);}else onSheet();return;}
     if(inBook)bookClose();else closeSheet();
-    flash(nx.n<nx.of?'day '+nx.n+' read \u00B7 tomorrow picks up at day '+(nx.n+1):'day '+nx.n+' read \u00B7 that\u2019s the end. a new work starts tomorrow',1);},
+    flash(nx.n<nx.of?'day '+nx.n+' read \u00B7 tomorrow picks up at day '+(nx.n+1):(d.reading&&d.reading.cut?'day '+nx.n+' read \u00B7 end of this part. '+restNote(d.reading):'day '+nx.n+' read \u00B7 that\u2019s the end. a new work starts tomorrow'),1);},
   readjump(){const t=today(),rd=S.days[t]&&S.days[t].reading;if(!rd)return;const pl=placeGet(pkey(rd.w,rd.r));if(!pl)return;
     const el=document.querySelector(`#app .text[data-w="${CSS.escape(rd.w)}"] [data-s="${pl.s}"][data-p="${pl.p}"]`);if(el){const b=el.getBoundingClientRect();scrollTo({top:b.top+scrollY+(pl.f||0)*b.height-70,behavior:'smooth'});}},
   async readprev(){const t=today(),rd=S.days[t]&&S.days[t].reading,r=prevPart(rd);if(!r)return;let w;try{w=await getWork(rd.w);}catch(e){return;}const m=wmeta(rd.w);if(!m)return;const lb=labelFor(w,r);
