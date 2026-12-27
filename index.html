@@ -2366,7 +2366,7 @@ const H={
   ondone(a){const inBook=!!BK;const nx=onDone();if(!nx)return;
     if(a.dataset.go&&nextOn(S.days[today()])){if(inBook){book.hidden=true;BK=null;bookOpen(false,true);}else onSheet();return;}
     if(inBook)bookClose();else closeSheet();
-    flash(nx.n<nx.of?'day '+nx.n+' read \u00B7 tomorrow picks up at day '+(nx.n+1):(d.reading&&d.reading.cut?'day '+nx.n+' read \u00B7 end of this part. '+restNote(d.reading):'day '+nx.n+' read \u00B7 that\u2019s the end. a new work starts tomorrow'),1);},
+    flash(nx.n<nx.of?'day '+nx.n+' read \u00B7 tomorrow picks up at day '+(nx.n+1):((r0=>r0&&r0.cut?'day '+nx.n+' read \u00B7 end of this part. '+restNote(r0):null)((S.days[today()]||{}).reading)||'day '+nx.n+' read \u00B7 that\u2019s the end. a new work starts tomorrow'),1);},
   readjump(){const t=today(),rd=S.days[t]&&S.days[t].reading;if(!rd)return;const pl=placeGet(pkey(rd.w,rd.r));if(!pl)return;
     const el=document.querySelector(`#app .text[data-w="${CSS.escape(rd.w)}"] [data-s="${pl.s}"][data-p="${pl.p}"]`);if(el){const b=el.getBoundingClientRect();scrollTo({top:b.top+scrollY+(pl.f||0)*b.height-70,behavior:'smooth'});}},
   async readprev(){const t=today(),rd=S.days[t]&&S.days[t].reading,r=prevPart(rd);if(!r)return;let w;try{w=await getWork(rd.w);}catch(e){return;}const m=wmeta(rd.w);if(!m)return;const lb=labelFor(w,r);
