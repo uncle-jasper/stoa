@@ -1392,16 +1392,21 @@ function bookOpen(prev,on){
 <div class="pgv"><div class="pgc"></div></div>
 <div class="bf"><span class="pgn">\u00a0</span></div>`;
   const src=`<h1 class="wt">${esc(m.title)}</h1>${lb?`<div class="wsub">${esc(lb)}</div>`:''}<div class="by">${byline(m)}${dn?' \u00B7 day '+dn+' of '+rd.of:''}</div>${textHtml(w,rd.w,r)}<div class="endpg">${end}</div>`;
+  // open with the page scrolled to the top: on iPad, locking the page while it's scrolled down can shift
+  // the reader up off the screen. the today page's place is put back when the reader closes
+  if(!document.body.classList.contains('booking')){bkY=scrollY;scrollTo(0,0);}
   book.hidden=false;document.body.classList.add('booking');
   const pl=placeGet(key);
   BK={key,day:t,w:rd.w,prev:!!prev,on:!!on,src,i:0,n:0,W:0,G:0,want:pl&&started(key,r)?pl:null};
   bookWire();bookLayout();
 }
-function bookClose(){if(placeT)placeFlush();book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');render();}
+let bkY=0;
+function bookUnlock(){document.body.classList.remove('booking');const y=bkY;bkY=0;if(y)scrollTo(0,y);}
+function bookClose(){if(placeT)placeFlush();book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');render();bookUnlock();}
 function bookSync(){ // after a render: close if today's reading changed, else re-measure
   const t=today(),d=S.days[t],rd=d&&d.reading;
   const nx=BK.on&&nextOn(d);
-  if(!rd||t!==BK.day||rd.w!==BK.w||(!BK.prev&&!BK.on&&pkey(rd.w,rd.r)!==BK.key)||(BK.prev&&!prevPart(rd))||(BK.on&&(!nx||pkey(rd.w,nx.r)!==BK.key))){book.hidden=true;book.innerHTML='';BK=null;document.body.classList.remove('booking');return;}
+  if(!rd||t!==BK.day||rd.w!==BK.w||(!BK.prev&&!BK.on&&pkey(rd.w,rd.r)!==BK.key)||(BK.prev&&!prevPart(rd))||(BK.on&&(!nx||pkey(rd.w,nx.r)!==BK.key))){book.hidden=true;book.innerHTML='';BK=null;bookUnlock();return;}
   bookLayout();
 }
 /* pages: the reading is cut into pages here, each a plain block of text side by side, rather than with
